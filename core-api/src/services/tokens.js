@@ -16,6 +16,15 @@ export const signAccessToken = (userId) =>
 const DAY = 24 * 60 * 60 * 1000;
 
 // Returns the plain token once; only its hash is stored.
+// Short-lived token that opens a portal page inside the app's WebView.
+export const signWebviewToken = (userId) =>
+  jwt.sign({}, pem(process.env.JWT_PRIVATE_KEY), {
+    algorithm: 'RS256',
+    subject: userId,
+    audience: 'portal',
+    expiresIn: '2m',
+  });
+
 export async function issueRefreshToken({ userId, familyId = crypto.randomUUID() }) {
   const token = crypto.randomBytes(32).toString('base64url');
   const row = await prisma.refreshToken.create({
