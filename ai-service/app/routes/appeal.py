@@ -1,16 +1,29 @@
 from fastapi import APIRouter, Depends
 
-from app.schemas import AppealIn
+from app.schemas import AppealIn, AppealOut
 from app.security import require_internal_key
+from app.services.rate_limit import enforce_rate_limit
 
-router = APIRouter(prefix="/v1/appeal", dependencies=[Depends(require_internal_key)])
+router = APIRouter(
+    prefix="/v1/appeal",
+    dependencies=[Depends(require_internal_key), Depends(enforce_rate_limit)],
+)
 
 
-@router.post("/draft")
-def draft_appeal(body: AppealIn) -> dict:
-    # TODO: Gemini drafter with guardrails (only provided facts, placeholders for gaps).
-    return {
-        "language": body.language,
-        "letter": "[TODO appeal draft]",
-        "note": "This is a draft, not legal advice.",
-    }
+@router.post("/draft", response_model=AppealOut)
+def draft_appeal(body: AppealIn) -> AppealOut:
+    # Phase 1 stub: Phase 6 wires Gemini drafter with guardrails.
+    return AppealOut(
+        subject=f"Request to review account status ({body.platform})",
+        body=(
+            "Dear Support Team,\n\n"
+            f"I am writing regarding my {body.platform} partner account "
+            "(Partner ID: [Partner ID]). "
+            "Please review my account and share the specific reason in writing.\n\n"
+            "Thank you."
+        ),
+        placeholders=["[Partner ID]"],
+        disclaimer="This is a draft to help you write your own request. It is not legal advice.",
+        model="stub",
+        promptVersion="stub",
+    )

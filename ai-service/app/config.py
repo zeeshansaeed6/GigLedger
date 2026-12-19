@@ -6,7 +6,14 @@ class Settings(BaseSettings):
 
     ai_internal_key: str = "change-me"
     gemini_api_key: str = ""
+    gemini_model: str = ""
     database_url: str = ""
+    tesseract_enabled: bool = False
+    max_image_mb: int = 8
+    request_timeout_sec: int = 20
+    log_level: str = "info"
+    rate_limit_per_min: int = 30
+    daily_call_cap: int = 1000
 
 
 settings = Settings()
