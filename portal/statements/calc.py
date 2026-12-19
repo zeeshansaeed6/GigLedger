@@ -42,7 +42,10 @@ def _to_decimal(value: Decimal | float | str) -> Decimal:
 
 
 def validate_statement_range(date_from: date, date_to: date) -> None:
-    """Validate that [date_from, date_to] is ordered and does not exceed 12 months."""
+    """Validate that [date_from, date_to] is ordered and at most 366 days inclusive.
+
+    366 days inclusive covers a full leap year (e.g. 2024-01-01 through 2024-12-31).
+    """
     if date_to < date_from:
         raise ApiError(
             "INVALID_RANGE",
@@ -50,10 +53,11 @@ def validate_statement_range(date_from: date, date_to: date) -> None:
             status_code=422,
             details={"from": date_from.isoformat(), "to": date_to.isoformat()},
         )
-    if (date_to - date_from).days > MAX_RANGE_DAYS:
+    inclusive_days = (date_to - date_from).days + 1
+    if inclusive_days > MAX_RANGE_DAYS:
         raise ApiError(
             "RANGE_TOO_LONG",
-            "Statement range cannot exceed 12 months.",
+            "Statement range cannot exceed 366 days inclusive.",
             status_code=422,
             details={"from": date_from.isoformat(), "to": date_to.isoformat()},
         )
@@ -68,9 +72,8 @@ def calculate_statement(
     """Calculate statement totals and breakdowns from confirmed earnings and expenses."""
     validate_statement_range(date_from, date_to)
 
-    in_range_earnings = [
-        row for row in earnings if date_from <= row.date_from and row.date_to <= date_to
-    ]
+    # Match core-api /summary: include any earning whose date_from falls within [from, to].
+    in_range_earnings = [row for row in earnings if date_from <= row.date_from <= date_to]
     if not in_range_earnings:
         raise ApiError(
             "NO_EARNINGS",
@@ -90,7 +93,12 @@ def calculate_statement(
     total_hours = sum((_to_decimal(row.online_hours) for row in rows_with_hours), Decimal(0))
 
     true_hourly = _round2(net_earnings / total_hours) if total_hours > 0 else None
-    coverage_pct = round((len(rows_with_hours) / len(in_range_earnings)) * 100)
+    # Match JavaScript Math.round (half-up) used by core-api /summary.
+    coverage_pct = int(
+        (Decimal(len(rows_with_hours)) * 100 / Decimal(len(in_range_earnings))).quantize(
+            Decimal(1), rounding=ROUND_HALF_UP
+        )
+    )
 
     platform_totals: dict[str, Decimal] = defaultdict(lambda: Decimal(0))
     month_totals: dict[str, Decimal] = defaultdict(lambda: Decimal(0))

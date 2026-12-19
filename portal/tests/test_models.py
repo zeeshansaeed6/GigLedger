@@ -3,6 +3,7 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
+from django.core.management import call_command
 from django.db import IntegrityError, transaction
 from django.db.migrations.loader import MigrationLoader
 from django.utils import timezone
@@ -36,6 +37,24 @@ def test_initial_migrations_only_create_portal_tables():
 
     assert stmt_models == {"Statement"}
     assert ins_models == {"PoolStat"}
+
+
+def test_view_model_migrations_are_unmanaged():
+    loader = MigrationLoader(None, ignore_no_migrations=True)
+    stmt_views = loader.get_migration("statements", "0002_earningsconfirmedview_expensesview")
+    ins_views = loader.get_migration("insights", "0002_poolcontributorsview")
+
+    for op in [*stmt_views.operations, *ins_views.operations]:
+        assert op.__class__.__name__ == "CreateModel"
+        assert op.options.get("managed") is False
+
+    assert {op.name for op in stmt_views.operations} == {"EarningsConfirmedView", "ExpensesView"}
+    assert {op.name for op in ins_views.operations} == {"PoolContributorsView"}
+
+
+@pytest.mark.django_db
+def test_migrations_match_models():
+    call_command("makemigrations", check=True, dry_run=True)
 
 
 @pytest.mark.django_db

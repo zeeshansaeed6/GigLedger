@@ -81,6 +81,48 @@ def test_calculate_statement_partial_hours_and_coverage():
     assert result["totals"]["coveragePct"] == 67
 
 
+def test_calculate_statement_coverage_rounds_half_up_1_of_8():
+    # 1 / 8 = 12.5%; half-up matches JS Math.round (13%, not Python banker's rounding 12%).
+    earnings = [
+        EarningRow(
+            "swiggy",
+            date(2026, 12, day),
+            date(2026, 12, day),
+            Decimal("100.00"),
+            1,
+            Decimal(2) if day == 1 else None,
+        )
+        for day in range(1, 9)
+    ]
+    result = calculate_statement(earnings, [], date(2026, 12, 1), date(2026, 12, 31))
+    assert result["totals"]["coveragePct"] == 13
+
+
+def test_calculate_statement_includes_week_crossing_end_date():
+    earnings = [
+        EarningRow(
+            "swiggy",
+            date(2026, 12, 28),
+            date(2027, 1, 3),
+            Decimal("1200.00"),
+            12,
+            Decimal(6),
+        ),
+        EarningRow(
+            "swiggy",
+            date(2027, 1, 1),
+            date(2027, 1, 7),
+            Decimal("999.00"),
+            9,
+            Decimal(5),
+        ),
+    ]
+    result = calculate_statement(earnings, [], date(2026, 12, 1), date(2026, 12, 31))
+    assert result["entriesCount"] == 1
+    assert result["totals"]["earningsInr"] == 1200.0
+    assert result["byMonth"] == [{"month": "2026-12", "earningsInr": 1200.0}]
+
+
 def test_calculate_statement_without_hours_returns_null_hourly_rate():
     earnings = [
         EarningRow("uber", date(2026, 12, 5), date(2026, 12, 5), Decimal("800.00"), 6, None),
@@ -140,7 +182,7 @@ def test_calculate_statement_rejects_empty_earnings():
 
 
 def test_validate_statement_range_rules():
-    validate_statement_range(date(2026, 1, 1), date(2027, 1, 2))  # 366 days inclusive max
+    validate_statement_range(date(2026, 1, 1), date(2027, 1, 1))  # 366 days inclusive max
 
     with pytest.raises(ApiError) as exc_order:
         validate_statement_range(date(2026, 12, 31), date(2026, 12, 1))
@@ -148,6 +190,6 @@ def test_validate_statement_range_rules():
     assert exc_order.value.status_code == 422
 
     with pytest.raises(ApiError) as exc_long:
-        validate_statement_range(date(2026, 1, 1), date(2027, 1, 3))
+        validate_statement_range(date(2026, 1, 1), date(2027, 1, 2))  # 367 days inclusive
     assert exc_long.value.code == "RANGE_TOO_LONG"
     assert exc_long.value.status_code == 422
