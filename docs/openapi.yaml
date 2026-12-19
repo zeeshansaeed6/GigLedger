@@ -51,8 +51,8 @@ paths:
   /captures/{id}/reject:
     post: { summary: Reject a draft, parameters: [ { name: id, in: path, required: true, schema: { type: string } } ], responses: { "204": { description: done } } }
   /earnings:
-    get: { summary: "List earnings (from, to, platform, limit, cursor)", responses: { "200": { description: ok } } }
-    post: { summary: Manual entry, responses: { "201": { description: created } } }
+    get: { summary: "List earnings (from, to, platform, limit<=100, cursor). Returns {items, nextCursor}; only confirmed rows of the caller", responses: { "200": { description: ok } } }
+    post: { summary: "Manual entry (confirmed immediately). 409 DUPLICATE_EARNING for the same user, platform, period and dates", responses: { "201": { description: created } } }
   /earnings/{id}:
     patch: { summary: Edit, parameters: [ { name: id, in: path, required: true, schema: { type: string } } ], responses: { "200": { description: ok } } }
     delete: { summary: Delete, parameters: [ { name: id, in: path, required: true, schema: { type: string } } ], responses: { "204": { description: done } } }
@@ -63,7 +63,7 @@ paths:
     delete: { summary: Delete expense, parameters: [ { name: id, in: path, required: true, schema: { type: string } } ], responses: { "204": { description: done } } }
   /summary:
     get:
-      summary: Totals, net, true hourly rate, coverage
+      summary: "Totals, net, true hourly rate (net / hours, null without hours), coverage. from and to are required"
       parameters: [ { name: from, in: query, schema: { type: string, format: date } }, { name: to, in: query, schema: { type: string, format: date } } ]
       responses: { "200": { description: ok, content: { application/json: { schema: { $ref: "#/components/schemas/Summary" } } } } }
   /statements:
@@ -146,7 +146,7 @@ components:
           properties:
             code:
               type: string
-              description: "UPPER_SNAKE_CASE error code. core-api auth codes: UNAUTHORIZED, REFRESH_INVALID, REFRESH_REUSED, OTP_INVALID, OTP_LOCKED, OTP_RATE_LIMITED, OTP_RESEND_TOO_SOON, OTP_SEND_FAILED, INVALID_DESTINATION, CHANNEL_NOT_AVAILABLE, VALIDATION_ERROR. ai-service codes include: UNAUTHORIZED, VALIDATION_ERROR, UNSUPPORTED_MEDIA_TYPE, EMPTY_IMAGE, IMAGE_TOO_LARGE, RATE_LIMIT_EXCEEDED, DAILY_QUOTA_EXCEEDED."
+              description: "UPPER_SNAKE_CASE error code. core-api codes: NOT_FOUND, DUPLICATE_EARNING (409), UNAUTHORIZED, REFRESH_INVALID, REFRESH_REUSED, OTP_INVALID, OTP_LOCKED, OTP_RATE_LIMITED, OTP_RESEND_TOO_SOON, OTP_SEND_FAILED, INVALID_DESTINATION, CHANNEL_NOT_AVAILABLE, VALIDATION_ERROR. ai-service codes include: UNAUTHORIZED, VALIDATION_ERROR, UNSUPPORTED_MEDIA_TYPE, EMPTY_IMAGE, IMAGE_TOO_LARGE, RATE_LIMIT_EXCEEDED, DAILY_QUOTA_EXCEEDED."
               example: OTP_EXPIRED
             message: { type: string }
             details: { type: object }

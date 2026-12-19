@@ -19,7 +19,7 @@ const verify = (challengeId, code) =>
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-12-22T10:00:00Z'));
-  for (const rows of Object.values(fake.t)) rows.length = 0;
+  fake.reset();
   sent.length = 0;
 });
 afterEach(() => vi.useRealTimers());
