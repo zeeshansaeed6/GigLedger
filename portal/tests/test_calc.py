@@ -59,7 +59,7 @@ def test_calculate_statement_partial_hours_and_coverage():
             date(2026, 12, 1),
             Decimal("1000.00"),
             10,
-            Decimal("5"),
+            Decimal(5),
         ),
         EarningRow("swiggy", date(2026, 12, 2), date(2026, 12, 2), Decimal("500.00"), 5, None),
         EarningRow(
@@ -68,7 +68,7 @@ def test_calculate_statement_partial_hours_and_coverage():
             date(2026, 12, 3),
             Decimal("700.00"),
             7,
-            Decimal("5"),
+            Decimal(5),
         ),
     ]
     expenses = [ExpenseRow("fuel", Decimal("200.00"), date(2026, 12, 2))]
@@ -94,10 +94,10 @@ def test_calculate_statement_without_hours_returns_null_hourly_rate():
 def test_calculate_statement_decimal_precision_and_month_sorting():
     earnings = [
         EarningRow(
-            "swiggy", date(2026, 12, 1), date(2026, 12, 1), Decimal("0.10"), 1, Decimal("1")
+            "swiggy", date(2026, 12, 1), date(2026, 12, 1), Decimal("0.10"), 1, Decimal(1)
         ),
         EarningRow(
-            "swiggy", date(2026, 10, 1), date(2026, 10, 1), Decimal("0.20"), 1, Decimal("1")
+            "swiggy", date(2026, 10, 1), date(2026, 10, 1), Decimal("0.20"), 1, Decimal(1)
         ),
     ]
     result = calculate_statement(earnings, [], date(2026, 10, 1), date(2026, 12, 31))
@@ -111,13 +111,13 @@ def test_calculate_statement_decimal_precision_and_month_sorting():
 def test_calculate_statement_filters_inclusive_range_and_handles_negative_net():
     earnings = [
         EarningRow(
-            "swiggy", date(2026, 11, 30), date(2026, 11, 30), Decimal("999.00"), 9, Decimal("5")
+            "swiggy", date(2026, 11, 30), date(2026, 11, 30), Decimal("999.00"), 9, Decimal(5)
         ),
         EarningRow(
-            "swiggy", date(2026, 12, 1), date(2026, 12, 1), Decimal("300.00"), 3, Decimal("2")
+            "swiggy", date(2026, 12, 1), date(2026, 12, 1), Decimal("300.00"), 3, Decimal(2)
         ),
         EarningRow(
-            "swiggy", date(2027, 1, 1), date(2027, 1, 1), Decimal("999.00"), 9, Decimal("5")
+            "swiggy", date(2027, 1, 1), date(2027, 1, 1), Decimal("999.00"), 9, Decimal(5)
         ),
     ]
     expenses = [

@@ -1,5 +1,7 @@
 """Pooled insights table (owned in schema 'portal') and read-only view model (unmanaged)."""
 
+from typing import ClassVar
+
 from django.db import models
 from django.utils import timezone
 
@@ -16,8 +18,8 @@ class PoolStat(models.Model):
 
     class Meta:
         db_table = "pool_stats"
-        ordering = ["-month", "platform", "area_code"]
-        constraints = [
+        ordering: ClassVar[list[str]] = ["-month", "platform", "area_code"]
+        constraints: ClassVar[list[models.BaseConstraint]] = [
             models.UniqueConstraint(
                 fields=["platform", "area_code", "month"],
                 name="pool_stats_bucket_unique",
@@ -27,7 +29,7 @@ class PoolStat(models.Model):
                 name="pool_stats_min_contributors",
             ),
         ]
-        indexes = [
+        indexes: ClassVar[list[models.Index]] = [
             models.Index(fields=["area_code", "month"], name="pool_stats_area_month_idx"),
         ]
 

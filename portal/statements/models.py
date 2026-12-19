@@ -1,6 +1,7 @@
 """Statement table (owned in schema 'portal') and read-only view models (unmanaged)."""
 
 import uuid
+from typing import ClassVar
 
 from django.db import models
 
@@ -21,14 +22,14 @@ class Statement(models.Model):
 
     class Meta:
         db_table = "statements"
-        ordering = ["-created_at"]
-        constraints = [
+        ordering: ClassVar[list[str]] = ["-created_at"]
+        constraints: ClassVar[list[models.BaseConstraint]] = [
             models.CheckConstraint(
                 condition=models.Q(date_to__gte=models.F("date_from")),
                 name="statements_date_range_valid",
             ),
         ]
-        indexes = [
+        indexes: ClassVar[list[models.Index]] = [
             models.Index(fields=["user_id", "-created_at"], name="statements_user_created_idx"),
         ]
 

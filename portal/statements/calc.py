@@ -35,7 +35,7 @@ def _round2(value: Decimal) -> float:
     return float(value.quantize(TWO_PLACES, rounding=ROUND_HALF_UP))
 
 
-def _to_decimal(value: Decimal | int | float | str) -> Decimal:
+def _to_decimal(value: Decimal | float | str) -> Decimal:
     if isinstance(value, Decimal):
         return value
     return Decimal(str(value))
@@ -81,19 +81,19 @@ def calculate_statement(
 
     in_range_expenses = [row for row in expenses if date_from <= row.spent_on <= date_to]
 
-    total_earnings = sum((_to_decimal(row.amount_inr) for row in in_range_earnings), Decimal("0"))
-    total_expenses = sum((_to_decimal(row.amount_inr) for row in in_range_expenses), Decimal("0"))
+    total_earnings = sum((_to_decimal(row.amount_inr) for row in in_range_earnings), Decimal(0))
+    total_expenses = sum((_to_decimal(row.amount_inr) for row in in_range_expenses), Decimal(0))
     net_earnings = total_earnings - total_expenses
 
     trips = sum((row.trips or 0) for row in in_range_earnings)
     rows_with_hours = [row for row in in_range_earnings if row.online_hours is not None]
-    total_hours = sum((_to_decimal(row.online_hours) for row in rows_with_hours), Decimal("0"))
+    total_hours = sum((_to_decimal(row.online_hours) for row in rows_with_hours), Decimal(0))
 
     true_hourly = _round2(net_earnings / total_hours) if total_hours > 0 else None
     coverage_pct = round((len(rows_with_hours) / len(in_range_earnings)) * 100)
 
-    platform_totals: dict[str, Decimal] = defaultdict(lambda: Decimal("0"))
-    month_totals: dict[str, Decimal] = defaultdict(lambda: Decimal("0"))
+    platform_totals: dict[str, Decimal] = defaultdict(lambda: Decimal(0))
+    month_totals: dict[str, Decimal] = defaultdict(lambda: Decimal(0))
     for row in in_range_earnings:
         amount = _to_decimal(row.amount_inr)
         platform_totals[row.platform] += amount
