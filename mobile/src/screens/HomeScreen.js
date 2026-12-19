@@ -45,6 +45,7 @@ export function HomeScreen({ navigation }) {
     <Screen>
       <Text accessibilityRole="header" style={styles.title}>{t('home.title')}</Text>
       <Button label={t('home.add')} onPress={() => navigation.navigate('Capture')} />
+      <Button variant="secondary" label={t('home.money')} onPress={() => navigation.navigate('Money')} />
       <Card title={t('home.today')} range={today} />
       <Card title={t('home.week')} range={week} />
       <Button variant="secondary" label={t('home.logout')} onPress={signOut} />
