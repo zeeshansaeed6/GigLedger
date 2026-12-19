@@ -1,3 +1,4 @@
+from types import SimpleNamespace
 from urllib.parse import quote
 
 import pytest
@@ -72,7 +73,14 @@ def test_pem_env_unescapes_newlines(monkeypatch):
     assert _pem_env("TEST_PEM_ENV") == "line1\nline2"
 
 
-def test_run_with_db_retry_recovers_once():
+def test_run_with_db_retry_recovers_once(monkeypatch):
+    closed = {"count": 0}
+
+    def fake_close():
+        closed["count"] += 1
+
+    monkeypatch.setattr("core.db.close_old_connections", lambda: None)
+    monkeypatch.setattr("core.db.connection", SimpleNamespace(close=fake_close))
     attempts = {"count": 0}
 
     def flaky():
@@ -83,9 +91,13 @@ def test_run_with_db_retry_recovers_once():
 
     assert run_with_db_retry(flaky, retries=1, delay_seconds=0) == "ok"
     assert attempts["count"] == 2
+    assert closed["count"] == 1
 
 
-def test_run_with_db_retry_raises_after_limit():
+def test_run_with_db_retry_raises_after_limit(monkeypatch):
+    monkeypatch.setattr("core.db.close_old_connections", lambda: None)
+    monkeypatch.setattr("core.db.connection", SimpleNamespace(close=lambda: None))
+
     def always_fails():
         raise OperationalError("db down")
 

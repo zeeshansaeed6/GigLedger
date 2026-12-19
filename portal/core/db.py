@@ -21,7 +21,7 @@ def run_with_db_retry[T](
             if attempt >= retries:
                 raise
             attempt += 1
-            connection.close_if_unusable_or_obsolete()
+            connection.close()
             close_old_connections()
             if delay_seconds > 0:
                 time.sleep(delay_seconds)
