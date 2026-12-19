@@ -11,3 +11,11 @@ ruff check . && pytest
 ```
 
 Endpoints are stubs returning `docs/fixtures/` data. Never log screenshot content, notification text or amounts.
+
+## How to migrate
+
+1. Run `docs/db/neon-setup.sql` on your Neon branch first (creates schema `ai` and the `ai_svc` role).
+2. Set `DIRECT_URL` in `.env` (non-pooler Neon URL) and run:
+   ```bash
+   alembic upgrade head
+   ```
