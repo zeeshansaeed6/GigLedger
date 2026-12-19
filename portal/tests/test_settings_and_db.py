@@ -72,6 +72,7 @@ def test_pem_env_unescapes_newlines(monkeypatch):
     assert _pem_env("TEST_PEM_ENV") == "line1\nline2"
 
 
+@pytest.mark.django_db(transaction=True)
 def test_run_with_db_retry_recovers_once():
     attempts = {"count": 0}
 
@@ -85,6 +86,7 @@ def test_run_with_db_retry_recovers_once():
     assert attempts["count"] == 2
 
 
+@pytest.mark.django_db(transaction=True)
 def test_run_with_db_retry_raises_after_limit():
     def always_fails():
         raise OperationalError("db down")
