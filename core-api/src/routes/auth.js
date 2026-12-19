@@ -5,7 +5,13 @@ import { validate } from '../middleware/validate.js';
 import { AppError } from '../utils/errors.js';
 import { parseDestination } from '../utils/identity.js';
 import { requestOtp, verifyOtp } from '../services/otp.js';
-import { signAccessToken, issueRefreshToken } from '../services/tokens.js';
+import { requireAuth } from '../middleware/auth.js';
+import {
+  signAccessToken,
+  issueRefreshToken,
+  rotateRefreshToken,
+  revokeRefreshToken,
+} from '../services/tokens.js';
 
 export const auth = Router();
 
@@ -33,8 +39,22 @@ auth.post('/auth/otp/verify', validate(verifySchema), async (req, res) => {
   user ??= await prisma.user.create({ data: key });
   res.json({
     accessToken: signAccessToken(user.id),
-    refreshToken: await issueRefreshToken({ userId: user.id }),
+    refreshToken: (await issueRefreshToken({ userId: user.id })).token,
     user: { id: user.id, language: user.language, poolOptIn: user.poolOptIn },
     isNewUser,
   });
+});
+
+const refreshSchema = z.object({ refreshToken: z.string().min(20).max(200) });
+
+auth.post('/auth/refresh', validate(refreshSchema), async (req, res) => {
+  const { userId, refreshToken } = await rotateRefreshToken(req.body.refreshToken);
+  const user = await prisma.user.findFirst({ where: { id: userId, deletedAt: null } });
+  if (!user) throw new AppError('REFRESH_INVALID', 401);
+  res.json({ accessToken: signAccessToken(userId), refreshToken });
+});
+
+auth.post('/auth/logout', requireAuth, validate(refreshSchema), async (req, res) => {
+  await revokeRefreshToken(req.body.refreshToken, req.userId);
+  res.status(204).end();
 });
