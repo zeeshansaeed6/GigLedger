@@ -18,7 +18,7 @@ const login = async (email) => {
 const bearer = (s) => ({ Authorization: `Bearer ${s.accessToken}` });
 
 beforeEach(() => {
-  for (const rows of Object.values(fake.t)) rows.length = 0;
+  fake.reset();
   sent.length = 0;
 });
 
