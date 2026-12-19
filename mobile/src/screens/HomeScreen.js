@@ -46,6 +46,7 @@ export function HomeScreen({ navigation }) {
       <Button variant="secondary" label={t('home.money')} onPress={() => navigation.navigate('Money')} />
       <Card title={t('home.today')} range={today} />
       <Card title={t('home.week')} range={week} />
+      <Button variant="secondary" label={t('home.incidents')} onPress={() => navigation.navigate('Incidents')} />
       <Button variant="secondary" label={t('home.settings')} onPress={() => navigation.navigate('Settings')} />
     </Screen>
   );

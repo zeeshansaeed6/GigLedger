@@ -44,7 +44,8 @@
     "coverage": "{{pct}}% of your earnings are confirmed",
     "add": "Add earnings",
     "money": "My earnings and expenses",
-    "settings": "Settings"
+    "settings": "Settings",
+    "incidents": "Account blocked or pay problem?"
   },
   "errors": {
     "OTP_INVALID": "That code is not correct or has expired. Try again.",
@@ -60,7 +61,9 @@
     "CAPTURE_CLOSED": "This screenshot was already saved or discarded.",
     "IMAGE_TOO_LARGE": "The picture is too big. Choose one under 8 MB.",
     "UNSUPPORTED_MEDIA_TYPE": "Please choose a JPEG or PNG picture.",
-    "EMPTY_IMAGE": "The picture was empty. Choose another."
+    "EMPTY_IMAGE": "The picture was empty. Choose another.",
+    "AI_UNAVAILABLE": "We could not write the letter now. You can write it yourself or try again.",
+    "TOO_MANY_EVIDENCE_FILES": "You can add up to 10 screenshots."
   },
   "capture": {
     "title": "Add earnings",
@@ -151,5 +154,52 @@
     "deleteTitle": "Delete my account",
     "deleteBody": "Your account is closed now and all your data is removed after 30 days. This cannot be undone.",
     "deleteYes": "Delete everything"
+  },
+  "incidents": {
+    "title": "Account problems",
+    "body": "If an app blocked your account or did not pay you, we help you write a request to them. Keep your proof here.",
+    "report": "Report a problem",
+    "none": "No problems reported.",
+    "open": "Open",
+    "status": {
+      "open": "Open",
+      "appealed": "Sent",
+      "closed": "Closed"
+    },
+    "type": {
+      "deactivation": "Account blocked",
+      "payout_dispute": "Pay not received",
+      "other": "Something else"
+    },
+    "step": {
+      "details": "What happened?",
+      "evidence": "Add your proof",
+      "statement": "Tell us more",
+      "draft": "Your letter"
+    },
+    "platform": "Which app?",
+    "what": "What happened?",
+    "date": "Date it happened (YYYY-MM-DD)",
+    "reason": "What did the app tell you?",
+    "reasonHint": "Write the reason they gave, if any (optional)",
+    "evidenceBody": "Add screenshots such as the message from the app, your earnings, or payment proof. Up to 10.",
+    "evidenceCount": "{{count}} added",
+    "addEvidence": "Add a screenshot",
+    "statementBody": "In your own words, what happened and why you think it is wrong? This helps the letter. You can skip this.",
+    "statement": "Your words (optional)",
+    "makeLetter": "Write my letter",
+    "writeMyself": "I will write it myself",
+    "writing": "Writing your letter…",
+    "disclaimer": "This is a draft to help you write your own request. It is not legal advice.",
+    "fillIn": "Fill in before sending: {{items}}",
+    "letter": "Your letter",
+    "saveLetter": "Save my letter",
+    "share": "Send or share",
+    "markSent": "I have sent it",
+    "err": {
+      "required": "Please choose one",
+      "date": "Use the format YYYY-MM-DD",
+      "long": "Keep this under 1000 letters"
+    }
   }
 }
