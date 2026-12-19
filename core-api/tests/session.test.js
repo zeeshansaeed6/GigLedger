@@ -76,6 +76,14 @@ test('PATCH /me updates own profile only; user id in the body is rejected', asyn
   expect((await request(app).patch('/v1/me').set(bearer(a)).send({ language: 'fr' })).status).toBe(422);
 });
 
+test('PATCH /me can clear name, city and area with null', async () => {
+  const a = await login('a@example.com');
+  await request(app).patch('/v1/me').set(bearer(a)).send({ name: 'Ravi', city: 'Hyderabad', areaCode: 'Madhapur' });
+  const p = await request(app).patch('/v1/me').set(bearer(a)).send({ name: null, city: null, areaCode: null });
+  expect(p.status).toBe(200);
+  expect(p.body).toMatchObject({ name: null, city: null, areaCode: null });
+});
+
 test('DELETE /me soft-deletes and kills every session', async () => {
   const s = await login('a@example.com');
   await request(app).delete('/v1/me').set(bearer(s)).expect(204);

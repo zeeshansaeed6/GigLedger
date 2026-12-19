@@ -13,10 +13,10 @@ const PUBLIC = { id: true, name: true, language: true, city: true, areaCode: tru
 
 const patchSchema = z
   .object({
-    name: z.string().trim().max(80),
+    name: z.string().trim().max(80).nullable(),
     language: z.enum(['en', 'hi', 'te']),
-    city: z.string().trim().max(80),
-    areaCode: z.string().trim().max(40),
+    city: z.string().trim().max(80).nullable(),
+    areaCode: z.string().trim().max(40).nullable(),
     platforms: z.array(z.string().max(30)).max(10),
     poolOptIn: z.boolean(),
   })

@@ -1,7 +1,6 @@
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { useAuth } from '../auth/AuthContext';
 import { getSummary } from '../api/summary';
 import { Button } from '../components/Button';
 import { ErrorBanner } from '../components/ErrorBanner';
@@ -39,7 +38,6 @@ function Card({ title, range }) {
 
 export function HomeScreen({ navigation }) {
   const { t } = useTranslation();
-  const { signOut } = useAuth();
   const { today, week } = todayAndWeek();
   return (
     <Screen>
@@ -48,7 +46,7 @@ export function HomeScreen({ navigation }) {
       <Button variant="secondary" label={t('home.money')} onPress={() => navigation.navigate('Money')} />
       <Card title={t('home.today')} range={today} />
       <Card title={t('home.week')} range={week} />
-      <Button variant="secondary" label={t('home.logout')} onPress={signOut} />
+      <Button variant="secondary" label={t('home.settings')} onPress={() => navigation.navigate('Settings')} />
     </Screen>
   );
 }
