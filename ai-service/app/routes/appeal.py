@@ -1,7 +1,10 @@
+import time
+
 from fastapi import APIRouter, Depends
 
 from app.schemas import AppealIn, AppealOut
 from app.security import require_internal_key
+from app.services.logs import record_extraction_log_sync
 from app.services.rate_limit import enforce_rate_limit
 
 router = APIRouter(
@@ -12,8 +15,9 @@ router = APIRouter(
 
 @router.post("/draft", response_model=AppealOut)
 def draft_appeal(body: AppealIn) -> AppealOut:
+    started = time.monotonic()
     # Phase 1 stub: Phase 6 wires Gemini drafter with guardrails.
-    return AppealOut(
+    result = AppealOut(
         subject=f"Request to review account status ({body.platform})",
         body=(
             "Dear Support Team,\n\n"
@@ -27,3 +31,5 @@ def draft_appeal(body: AppealIn) -> AppealOut:
         model="stub",
         promptVersion="stub",
     )
+    record_extraction_log_sync("appeal", result.model, result.promptVersion, started, "stub")
+    return result

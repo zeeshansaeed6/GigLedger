@@ -1,4 +1,5 @@
 import json
+import time
 from pathlib import Path
 from typing import Annotated
 
@@ -8,6 +9,7 @@ from app.config import settings
 from app.errors import ApiError
 from app.schemas import ExtractedEarning, NotificationIn, Platform
 from app.security import require_internal_key
+from app.services.logs import record_extraction_log, record_extraction_log_sync
 from app.services.rate_limit import enforce_rate_limit
 
 router = APIRouter(
@@ -27,6 +29,7 @@ async def extract_screenshot(
     image: UploadFile,
     hint_platform: Annotated[Platform | None, Form()] = None,
 ) -> ExtractedEarning:
+    started = time.monotonic()
     # TODO(phase-3): verify JPEG/PNG magic bytes in addition to Content-Type.
     if image.content_type not in ALLOWED_IMAGE_TYPES:
         raise ApiError(
@@ -56,10 +59,14 @@ async def extract_screenshot(
     draft = _stub()
     if hint_platform is not None and draft.platform is None:
         draft.platform = hint_platform
+    await record_extraction_log("screenshot", draft.model, draft.promptVersion, started, "stub")
     return draft
 
 
 @router.post("/notification", response_model=ExtractedEarning)
 def extract_notification(body: NotificationIn) -> ExtractedEarning:
+    started = time.monotonic()
     # Phase 1 stub: returns contract fixture; Phase 5 wires rules + LLM fallback.
-    return _stub()
+    draft = _stub()
+    record_extraction_log_sync("notification", draft.model, draft.promptVersion, started, "stub")
+    return draft
