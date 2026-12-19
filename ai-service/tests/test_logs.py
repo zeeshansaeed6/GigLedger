@@ -1,12 +1,15 @@
 import time
 
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import sessionmaker
 
 from app.config import settings
 from app.db import Base, ExtractionLog, normalize_db_url
+from app.main import app
 from app.services import logs
+from app.services.rate_limit import rate_limiter
 
 
 def test_extraction_log_schema_is_metadata_only():
@@ -103,3 +106,37 @@ def test_record_log_does_not_raise_if_db_down(monkeypatch):
     monkeypatch.setattr(logs, "get_session_factory", lambda: DownSession)
     ok = logs.record_extraction_log_sync("appeal", "gemini-test", "v1", time.monotonic(), "error")
     assert ok is False
+
+
+def test_raising_logger_does_not_fail_request(monkeypatch):
+    rate_limiter.reset()
+
+    def _boom(*_args, **_kwargs):
+        raise RuntimeError("db boom")
+
+    monkeypatch.setattr(logs, "record_extraction_log_sync", _boom)
+    client = TestClient(app)
+    headers = {"X-Internal-Key": "change-me"}
+    tiny_png = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+
+    r1 = client.post(
+        "/v1/extract/screenshot",
+        headers=headers,
+        files={"image": ("earn.png", tiny_png, "image/png")},
+    )
+    assert r1.status_code == 200
+
+    r2 = client.post(
+        "/v1/extract/notification",
+        headers=headers,
+        json={"package": "in.swiggy.deliveryapp", "postedAt": "2026-12-22T21:00:00Z"},
+    )
+    assert r2.status_code == 200
+
+    r3 = client.post(
+        "/v1/appeal/draft",
+        headers=headers,
+        json={"platform": "swiggy"},
+    )
+    assert r3.status_code == 200
+    rate_limiter.reset()

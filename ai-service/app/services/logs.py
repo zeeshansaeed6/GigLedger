@@ -1,10 +1,10 @@
 """Metadata-only logging for AI extraction and appeal calls."""
 
-import asyncio
 import logging
 import time
 from typing import Literal
 
+from fastapi import BackgroundTasks
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
 
 from app.db import ExtractionLog, get_session_factory
@@ -54,16 +54,30 @@ def record_extraction_log_sync(
     return False
 
 
-async def record_extraction_log(
+def _safe_record_extraction_log(
+    kind: LogKind,
+    model: str,
+    prompt_version: str,
+    started_monotonic: float,
+    status: LogStatus,
+) -> None:
+    try:
+        record_extraction_log_sync(kind, model, prompt_version, started_monotonic, status)
+    except Exception as exc:  # noqa: BLE001 - background logging must never raise
+        logger.warning("Unexpected error recording extraction_log: %s", type(exc).__name__)
+
+
+def schedule_extraction_log(
+    background_tasks: BackgroundTasks,
     kind: LogKind,
     model: str,
     prompt_version: str,
     started_monotonic: float,
     status: LogStatus = "ok",
-) -> bool:
-    """Async wrapper for recording metadata logs without blocking the event loop."""
-    return await asyncio.to_thread(
-        record_extraction_log_sync,
+) -> None:
+    """Schedule metadata logging after the HTTP response is sent."""
+    background_tasks.add_task(
+        _safe_record_extraction_log,
         kind,
         model,
         prompt_version,

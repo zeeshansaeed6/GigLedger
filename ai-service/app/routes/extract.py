@@ -3,13 +3,13 @@ import time
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Form, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, Form, UploadFile
 
 from app.config import settings
 from app.errors import ApiError
 from app.schemas import ExtractedEarning, NotificationIn, Platform
 from app.security import require_internal_key
-from app.services.logs import record_extraction_log, record_extraction_log_sync
+from app.services.logs import schedule_extraction_log
 from app.services.rate_limit import enforce_rate_limit
 
 router = APIRouter(
@@ -26,6 +26,7 @@ def _stub() -> ExtractedEarning:
 
 @router.post("/screenshot", response_model=ExtractedEarning)
 async def extract_screenshot(
+    background_tasks: BackgroundTasks,
     image: UploadFile,
     hint_platform: Annotated[Platform | None, Form()] = None,
 ) -> ExtractedEarning:
@@ -59,14 +60,20 @@ async def extract_screenshot(
     draft = _stub()
     if hint_platform is not None and draft.platform is None:
         draft.platform = hint_platform
-    await record_extraction_log("screenshot", draft.model, draft.promptVersion, started, "stub")
+    schedule_extraction_log(
+        background_tasks, "screenshot", draft.model, draft.promptVersion, started, "stub"
+    )
     return draft
 
 
 @router.post("/notification", response_model=ExtractedEarning)
-def extract_notification(body: NotificationIn) -> ExtractedEarning:
+def extract_notification(
+    body: NotificationIn, background_tasks: BackgroundTasks
+) -> ExtractedEarning:
     started = time.monotonic()
     # Phase 1 stub: returns contract fixture; Phase 5 wires rules + LLM fallback.
     draft = _stub()
-    record_extraction_log_sync("notification", draft.model, draft.promptVersion, started, "stub")
+    schedule_extraction_log(
+        background_tasks, "notification", draft.model, draft.promptVersion, started, "stub"
+    )
     return draft

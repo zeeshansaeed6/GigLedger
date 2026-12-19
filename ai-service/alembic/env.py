@@ -20,8 +20,12 @@ def _include_name(name: str | None, type_: str, _parent_names: dict) -> bool:
     return True
 
 
+def _migration_url() -> str:
+    return normalize_db_url(settings.direct_url or settings.database_url)
+
+
 def run_migrations_offline() -> None:
-    url = normalize_db_url(settings.database_url)
+    url = _migration_url()
     context.configure(
         url=url,
         target_metadata=target_metadata,
@@ -37,7 +41,7 @@ def run_migrations_offline() -> None:
 
 def run_migrations_online() -> None:
     section = config.get_section(config.config_ini_section, {})
-    section["sqlalchemy.url"] = normalize_db_url(settings.database_url)
+    section["sqlalchemy.url"] = _migration_url()
     connectable = engine_from_config(
         section,
         prefix="sqlalchemy.",
