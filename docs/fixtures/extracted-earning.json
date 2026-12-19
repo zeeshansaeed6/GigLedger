@@ -8,5 +8,7 @@
   "onlineHours": null,
   "incentivesInr": 150,
   "confidence": { "amountInr": 0.97, "dateFrom": 0.95, "onlineHours": 0.0 },
-  "needsReview": ["onlineHours"]
+  "needsReview": ["onlineHours"],
+  "model": "stub",
+  "promptVersion": "stub"
 }
