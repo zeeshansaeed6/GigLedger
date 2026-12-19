@@ -1,1 +1,50 @@
-{ "TODO": "English strings" }
+{
+  "common": {
+    "continue": "Continue",
+    "back": "Back",
+    "loading": "Please wait"
+  },
+  "language": {
+    "title": "Choose your language",
+    "en": "English",
+    "hi": "हिन्दी",
+    "te": "తెలుగు"
+  },
+  "welcome": {
+    "title": "Your income, in one place",
+    "body": "Keep a clear record of what you earn from every app. Show proof to a bank. Know your true hourly pay.",
+    "start": "Get started"
+  },
+  "login": {
+    "title": "Log in with email",
+    "label": "Your email address",
+    "placeholder": "name@example.com",
+    "send": "Send code",
+    "hint": "We will send a 6-digit code to this email."
+  },
+  "otp": {
+    "title": "Enter the code",
+    "body": "We sent a 6-digit code to {{destination}}.",
+    "label": "6-digit code",
+    "verify": "Log in",
+    "resend": "Send a new code",
+    "resendIn": "Send a new code in {{seconds}} s",
+    "wrongEmail": "Use a different email"
+  },
+  "home": {
+    "title": "Welcome to GigLedger",
+    "body": "You are logged in. Your earnings will appear here.",
+    "logout": "Log out"
+  },
+  "errors": {
+    "OTP_INVALID": "That code is not correct or has expired. Try again.",
+    "OTP_LOCKED": "Too many wrong tries. Ask for a new code.",
+    "OTP_RATE_LIMITED": "Too many requests. Please wait a few minutes.",
+    "OTP_RESEND_TOO_SOON": "Please wait a little before asking for a new code.",
+    "OTP_SEND_FAILED": "We could not send the code. Try again.",
+    "INVALID_DESTINATION": "Please check the email address.",
+    "VALIDATION_ERROR": "Please check what you typed.",
+    "NETWORK_ERROR": "No internet connection. Please try again.",
+    "UNKNOWN_ERROR": "Something went wrong. Please try again."
+  }
+}

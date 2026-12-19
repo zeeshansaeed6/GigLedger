@@ -2,9 +2,27 @@
   "expo": {
     "name": "GigLedger",
     "slug": "gigledger",
+    "scheme": "gigledger",
     "version": "0.1.0",
     "orientation": "portrait",
-    "android": { "package": "app.gigledger.mobile" },
-    "ios": { "bundleIdentifier": "app.gigledger.mobile" }
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "app.gigledger.mobile"
+    },
+    "android": {
+      "package": "app.gigledger.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-localization"
+    ]
   }
 }
