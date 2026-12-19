@@ -1,9 +1,24 @@
 # mobile
 
-React Native + Expo app (owner: Zeeshan). Light skeleton: finish with `npx create-expo-app` merge or add `App.js` when starting week 1.
+React Native + Expo SDK 58 app (owner: Zeeshan).
 
-**Needs an Expo development build (`npx expo run:android`), not Expo Go** - the Kotlin notification module is native code.
+**Needs an Expo development build (`npx expo run:android`), not Expo Go.** The Kotlin notification module (phase 2) is native code.
 
-Layout: `src/screens` (by area), `src/api` (fetch client, token refresh), `src/components`, `src/i18n` (en, hi, te), `src/storage` (secure tokens, offline queue), `modules/gig-notifications` (Kotlin + config plugin, Android only).
+```bash
+cd mobile
+cp .env.example .env      # EXPO_PUBLIC_API_URL: 10.0.2.2 for the Android emulator, your LAN IP on a real phone
+npm install
+npx expo run:android      # development build
+npm test                  # jest-expo
+```
 
-Conventions: TanStack Query for server state; tokens in expo-secure-store; WebViews only to the portal host; large-font and TalkBack friendly.
+## What exists
+- Onboarding: language (English, Hindi, Telugu) -> welcome -> email login -> 6-digit code -> Home (placeholder).
+- `src/api/api.js`: fetch wrapper that attaches the token and refreshes it once on a 401 (one refresh shared by parallel requests); a failed refresh signs the user out.
+- Tokens in `expo-secure-store` only. Errors come back as codes and are shown as plain-language text per language.
+- Buttons and fields are at least 48 dp, labelled for TalkBack, and layouts scroll for large fonts.
+
+Hindi and Telugu strings are first drafts: have a native speaker review them before the pilot.
+
+## Layout
+`src/screens` (by area), `src/api`, `src/components`, `src/i18n`, `src/storage`, `src/auth`, `modules/gig-notifications` (Kotlin + config plugin, Android only, phase 2).
