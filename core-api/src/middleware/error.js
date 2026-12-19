@@ -1,12 +1,4 @@
-// Shared error shape: {"error":{"code","message","details"}}
-export class AppError extends Error {
-  constructor(code, status = 400, details = {}) {
-    super(code);
-    this.code = code;
-    this.status = status;
-    this.details = details;
-  }
-}
+import { AppError } from '../utils/errors.js';
 
 export const notFound = (_req, res) =>
   res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Not found', details: {} } });
