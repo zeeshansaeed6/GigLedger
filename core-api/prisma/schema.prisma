@@ -9,17 +9,17 @@ datasource db {
 }
 
 model User {
-  id          String    @id @default(uuid()) @db.Uuid
-  phoneE164   String?   @unique @map("phone_e164")
-  email       String?   @unique
-  name        String?
-  language    String    @default("en")
-  city        String?
-  areaCode    String?   @map("area_code")
-  platforms   String[]
-  poolOptIn   Boolean   @default(false) @map("pool_opt_in")
-  createdAt   DateTime  @default(now()) @map("created_at")
-  deletedAt   DateTime? @map("deleted_at")
+  id        String    @id @default(uuid()) @db.Uuid
+  phoneE164 String?   @unique @map("phone_e164")
+  email     String?   @unique
+  name      String?
+  language  String    @default("en")
+  city      String?
+  areaCode  String?   @map("area_code")
+  platforms String[]
+  poolOptIn Boolean   @default(false) @map("pool_opt_in")
+  createdAt DateTime  @default(now()) @map("created_at")
+  deletedAt DateTime? @map("deleted_at")
 
   refreshTokens RefreshToken[]
   devices       Device[]
@@ -42,6 +42,7 @@ model OtpChallenge {
   ip          String?
   createdAt   DateTime  @default(now()) @map("created_at")
 
+  @@index([destination, createdAt])
   @@map("otp_challenges")
 }
 
@@ -52,9 +53,11 @@ model RefreshToken {
   deviceId   String?   @map("device_id")
   expiresAt  DateTime  @map("expires_at")
   revokedAt  DateTime? @map("revoked_at")
+  familyId   String    @map("family_id") @db.Uuid
   replacedBy String?   @map("replaced_by") @db.Uuid
   user       User      @relation(fields: [userId], references: [id])
 
+  @@index([familyId])
   @@map("refresh_tokens")
 }
 
@@ -71,18 +74,18 @@ model Device {
 }
 
 model Capture {
-  id            String   @id @default(uuid()) @db.Uuid
-  userId        String   @map("user_id") @db.Uuid
+  id            String    @id @default(uuid()) @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
   source        String // screenshot | notification | manual
-  imageUrl      String?  @map("image_url")
-  rawText       String?  @map("raw_text")
-  packageName   String?  @map("package_name")
-  status        String   @default("pending") // pending | drafted | confirmed | rejected
-  draftJson     Json?    @map("draft_json")
+  imageUrl      String?   @map("image_url")
+  rawText       String?   @map("raw_text")
+  packageName   String?   @map("package_name")
+  status        String    @default("pending") // pending | drafted | confirmed | rejected
+  draftJson     Json?     @map("draft_json")
   model         String?
-  promptVersion String?  @map("prompt_version")
-  createdAt     DateTime @default(now()) @map("created_at")
-  user          User     @relation(fields: [userId], references: [id])
+  promptVersion String?   @map("prompt_version")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  user          User      @relation(fields: [userId], references: [id])
   earnings      Earning[]
 
   @@map("captures")
@@ -121,17 +124,17 @@ model Expense {
 }
 
 model Incident {
-  id            String   @id @default(uuid()) @db.Uuid
-  userId        String   @map("user_id") @db.Uuid
-  platform      String
-  type          String // deactivation | payout_dispute | other
-  occurredOn    DateTime @map("occurred_on") @db.Date
-  reasonStated  String?  @map("reason_stated")
-  evidenceUrls  String[] @map("evidence_urls")
-  appealDraft   String?  @map("appeal_draft")
-  status        String   @default("open")
-  createdAt     DateTime @default(now()) @map("created_at")
-  user          User     @relation(fields: [userId], references: [id])
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  platform     String
+  type         String // deactivation | payout_dispute | other
+  occurredOn   DateTime @map("occurred_on") @db.Date
+  reasonStated String?  @map("reason_stated")
+  evidenceUrls String[] @map("evidence_urls")
+  appealDraft  String?  @map("appeal_draft")
+  status       String   @default("open")
+  createdAt    DateTime @default(now()) @map("created_at")
+  user         User     @relation(fields: [userId], references: [id])
 
   @@map("incidents")
 }

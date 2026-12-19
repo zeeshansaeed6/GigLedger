@@ -1,5 +1,5 @@
 -- Contract with portal (Mayank). Add columns freely; rename/remove only after telling him.
--- TODO: apply via a Prisma migration once the first migration exists.
+-- Applied by migration 20261221000000_init (keep both in sync).
 CREATE VIEW public.v_earnings_confirmed AS
   SELECT id, user_id, platform, period_type, date_from, date_to, amount_inr,
          trips, online_hours, incentives_inr
