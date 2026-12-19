@@ -76,6 +76,12 @@ paths:
     post: { summary: Create incident, responses: { "201": { description: created } } }
   /incidents/{id}:
     patch: { summary: Update incident, parameters: [ { name: id, in: path, required: true, schema: { type: string } } ], responses: { "200": { description: ok } } }
+  /incidents/{id}/evidence:
+    post:
+      summary: "Add an evidence image (multipart image, JPEG/PNG up to 8 MB, max 10 per incident)"
+      parameters: [ { name: id, in: path, required: true, schema: { type: string } } ]
+      requestBody: { required: true, content: { multipart/form-data: { schema: { type: object, properties: { image: { type: string, format: binary } } } } } }
+      responses: { "201": { description: created } }
   /incidents/{id}/appeal-draft:
     post: { summary: AI appeal draft (not legal advice), parameters: [ { name: id, in: path, required: true, schema: { type: string } } ], responses: { "200": { description: ok } } }
   /webview-token:
@@ -146,7 +152,7 @@ components:
           properties:
             code:
               type: string
-              description: "UPPER_SNAKE_CASE error code. core-api codes: POOL_OPT_IN_REQUIRED (403), PORTAL_UNAVAILABLE (502), CAPTURE_CLOSED (409), STORAGE_UNAVAILABLE (502), NOT_FOUND, DUPLICATE_EARNING (409), UNAUTHORIZED, REFRESH_INVALID, REFRESH_REUSED, OTP_INVALID, OTP_LOCKED, OTP_RATE_LIMITED, OTP_RESEND_TOO_SOON, OTP_SEND_FAILED, INVALID_DESTINATION, CHANNEL_NOT_AVAILABLE, VALIDATION_ERROR. ai-service codes include: UNAUTHORIZED, VALIDATION_ERROR, UNSUPPORTED_MEDIA_TYPE, EMPTY_IMAGE, IMAGE_TOO_LARGE, RATE_LIMIT_EXCEEDED, DAILY_QUOTA_EXCEEDED."
+              description: "UPPER_SNAKE_CASE error code. core-api codes: TOO_MANY_EVIDENCE_FILES (409), AI_UNAVAILABLE (502), POOL_OPT_IN_REQUIRED (403), PORTAL_UNAVAILABLE (502), CAPTURE_CLOSED (409), STORAGE_UNAVAILABLE (502), NOT_FOUND, DUPLICATE_EARNING (409), UNAUTHORIZED, REFRESH_INVALID, REFRESH_REUSED, OTP_INVALID, OTP_LOCKED, OTP_RATE_LIMITED, OTP_RESEND_TOO_SOON, OTP_SEND_FAILED, INVALID_DESTINATION, CHANNEL_NOT_AVAILABLE, VALIDATION_ERROR. ai-service codes include: UNAUTHORIZED, VALIDATION_ERROR, UNSUPPORTED_MEDIA_TYPE, EMPTY_IMAGE, IMAGE_TOO_LARGE, RATE_LIMIT_EXCEEDED, DAILY_QUOTA_EXCEEDED."
               example: OTP_EXPIRED
             message: { type: string }
             details: { type: object }

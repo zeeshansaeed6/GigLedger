@@ -12,6 +12,7 @@ import { summary } from './routes/summary.js';
 import { captures } from './routes/captures.js';
 import { statements } from './routes/statements.js';
 import { webview } from './routes/webview.js';
+import { incidents } from './routes/incidents.js';
 import { notFound, errorHandler } from './middleware/error.js';
 
 export const app = express();
@@ -30,7 +31,7 @@ app.use('/v1', summary);
 app.use('/v1', captures);
 app.use('/v1', statements);
 app.use('/v1', webview);
-// TODO: mount incidents routes.
+app.use('/v1', incidents);
 
 app.use(notFound);
 app.use(errorHandler);
