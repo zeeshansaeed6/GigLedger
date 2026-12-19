@@ -5,6 +5,7 @@ import { pinoHttp } from 'pino-http';
 import { env } from './config/env.js';
 import { health } from './routes/health.js';
 import { auth } from './routes/auth.js';
+import { me } from './routes/me.js';
 import { notFound, errorHandler } from './middleware/error.js';
 
 export const app = express();
@@ -16,7 +17,8 @@ if (env.NODE_ENV !== 'test') app.use(pinoHttp());
 
 app.use('/v1', health);
 app.use('/v1', auth);
-// TODO: mount me, captures, earnings, expenses, summary, statements, incidents, webview routes.
+app.use('/v1', me);
+// TODO: mount captures, earnings, expenses, summary, statements, incidents, webview routes.
 
 app.use(notFound);
 app.use(errorHandler);
