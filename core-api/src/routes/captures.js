@@ -19,14 +19,14 @@ const upload = multer({
 });
 
 // Trust the bytes, not the client's Content-Type.
-const imageType = (b) =>
+export const imageType = (b) =>
   b.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))
     ? 'image/jpeg'
     : b.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47]))
       ? 'image/png'
       : null;
 
-const takeImage = (req, res, next) =>
+export const takeImage = (req, res, next) =>
   upload.single('image')(req, res, (err) => {
     if (err?.code === 'LIMIT_FILE_SIZE') return next(new AppError('IMAGE_TOO_LARGE', 413));
     if (err) return next(new AppError('VALIDATION_ERROR', 422));

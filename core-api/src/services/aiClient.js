@@ -45,3 +45,35 @@ export async function extractScreenshot({ buffer, mimetype }) {
   if (!parsed.success) throw new AppError('AI_UNAVAILABLE', 502);
   return parsed.data;
 }
+
+const appealSchema = z.object({
+  subject: z.string(),
+  body: z.string(),
+  placeholders: z.array(z.string()).default([]),
+  disclaimer: z.string(),
+});
+
+export async function draftAppeal(facts) {
+  let raw;
+  if (process.env.USE_STUBS === 'true') {
+    raw = {
+      subject: `Request to review account status (${facts.platform})`,
+      body: 'Dear Support Team,\n\nPlease review my account and share the reason in writing.\n\nThank you.',
+      placeholders: [],
+      disclaimer: 'This is a draft to help you write your own request. It is not legal advice.',
+    };
+  } else {
+    const init = {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Internal-Key': process.env.AI_INTERNAL_KEY },
+      body: JSON.stringify(facts),
+    };
+    const url = `${process.env.AI_SERVICE_URL}/v1/appeal/draft`;
+    const res = await post(url, init).catch(() => post(url, init)).catch(() => null);
+    if (!res?.ok) throw new AppError('AI_UNAVAILABLE', 502);
+    raw = await res.json().catch(() => null);
+  }
+  const parsed = appealSchema.safeParse(raw);
+  if (!parsed.success) throw new AppError('AI_UNAVAILABLE', 502);
+  return parsed.data;
+}
