@@ -20,7 +20,7 @@ const fields = {
   incentivesInr: z.number().min(0).max(10_000_000).nullish(),
 };
 const rangeOk = (e) => !e.dateFrom || !e.dateTo || e.dateTo >= e.dateFrom;
-const createSchema = z.object(fields).strict().refine(rangeOk, 'dateTo before dateFrom');
+export const earningCreateSchema = z.object(fields).strict().refine(rangeOk, 'dateTo before dateFrom');
 const patchSchema = z.object(fields).partial().strict().refine(rangeOk, 'dateTo before dateFrom');
 const listSchema = z.object({
   from: day.optional(),
@@ -30,7 +30,7 @@ const listSchema = z.object({
   cursor: z.string().uuid().optional(),
 });
 
-const dto = (e) => ({
+export const earningDto = (e) => ({
   id: e.id,
   platform: e.platform,
   periodType: e.periodType,
@@ -43,15 +43,15 @@ const dto = (e) => ({
 });
 
 // One unique row per user, platform, period and dates.
-const duplicateAs409 = (err) => {
+export const duplicateAs409 = (err) => {
   throw err?.code === 'P2002' ? new AppError('DUPLICATE_EARNING', 409) : err;
 };
 
-earnings.post('/earnings', validate(createSchema), async (req, res) => {
+earnings.post('/earnings', validate(earningCreateSchema), async (req, res) => {
   const row = await prisma.earning
     .create({ data: { ...req.body, userId: req.userId, confirmedAt: new Date() } })
     .catch(duplicateAs409);
-  res.status(201).json(dto(row));
+  res.status(201).json(earningDto(row));
 });
 
 earnings.get('/earnings', validate(listSchema, 'query'), async (req, res) => {
@@ -68,14 +68,14 @@ earnings.get('/earnings', validate(listSchema, 'query'), async (req, res) => {
     ...(cursor && { cursor: { id: cursor }, skip: 1 }),
   });
   const page = rows.slice(0, limit);
-  res.json({ items: page.map(dto), nextCursor: rows.length > limit ? page.at(-1).id : null });
+  res.json({ items: page.map(earningDto), nextCursor: rows.length > limit ? page.at(-1).id : null });
 });
 
 earnings.patch('/earnings/:id', validate(patchSchema), async (req, res) => {
   const where = { id: req.params.id, userId: req.userId };
   const { count } = await prisma.earning.updateMany({ where, data: req.body }).catch(duplicateAs409);
   if (!count) throw new AppError('NOT_FOUND', 404);
-  res.json(dto(await prisma.earning.findFirst({ where })));
+  res.json(earningDto(await prisma.earning.findFirst({ where })));
 });
 
 earnings.delete('/earnings/:id', async (req, res) => {

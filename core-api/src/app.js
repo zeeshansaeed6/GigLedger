@@ -9,6 +9,7 @@ import { me } from './routes/me.js';
 import { earnings } from './routes/earnings.js';
 import { expenses } from './routes/expenses.js';
 import { summary } from './routes/summary.js';
+import { captures } from './routes/captures.js';
 import { notFound, errorHandler } from './middleware/error.js';
 
 export const app = express();
@@ -24,7 +25,8 @@ app.use('/v1', me);
 app.use('/v1', earnings);
 app.use('/v1', expenses);
 app.use('/v1', summary);
-// TODO: mount captures, statements, incidents, webview routes.
+app.use('/v1', captures);
+// TODO: mount statements, incidents, webview routes.
 
 app.use(notFound);
 app.use(errorHandler);

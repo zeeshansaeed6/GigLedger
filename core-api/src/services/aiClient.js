@@ -1,0 +1,47 @@
+import { readFile } from 'node:fs/promises';
+import { z } from 'zod';
+import { AppError } from '../utils/errors.js';
+
+const draftSchema = z.object({
+  platform: z.string().nullish(),
+  periodType: z.enum(['daily', 'weekly', 'monthly']).nullish(),
+  dateFrom: z.string().nullish(),
+  dateTo: z.string().nullish(),
+  amountInr: z.number().nullish(),
+  trips: z.number().nullish(),
+  onlineHours: z.number().nullish(),
+  incentivesInr: z.number().nullish(),
+  confidence: z.record(z.number()).default({}),
+  needsReview: z.array(z.string()).default([]),
+  model: z.string().nullish(),
+  promptVersion: z.string().nullish(),
+});
+
+const FIXTURE = new URL('../../../docs/fixtures/extracted-earning.json', import.meta.url);
+
+const post = (url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(15000) });
+
+// 15 s timeout, one retry on network errors only. Raw downstream bodies are never forwarded.
+export async function extractScreenshot({ buffer, mimetype }) {
+  let raw;
+  if (process.env.USE_STUBS === 'true') {
+    raw = JSON.parse(await readFile(FIXTURE, 'utf8'));
+  } else {
+    const form = new FormData();
+    form.set('image', new Blob([buffer], { type: mimetype }), 'capture');
+    const init = {
+      method: 'POST',
+      body: form,
+      headers: { 'X-Internal-Key': process.env.AI_INTERNAL_KEY },
+    };
+    const url = `${process.env.AI_SERVICE_URL}/v1/extract/screenshot`;
+    const res = await post(url, init)
+      .catch(() => post(url, init))
+      .catch(() => null);
+    if (!res?.ok) throw new AppError('AI_UNAVAILABLE', 502);
+    raw = await res.json().catch(() => null);
+  }
+  const parsed = draftSchema.safeParse(raw);
+  if (!parsed.success) throw new AppError('AI_UNAVAILABLE', 502);
+  return parsed.data;
+}
