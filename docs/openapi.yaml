@@ -32,7 +32,7 @@ paths:
     delete: { summary: Delete account and data, responses: { "204": { description: done } } }
   /captures/screenshot:
     post:
-      summary: Upload a screenshot, get a draft
+      summary: "Upload a screenshot (JPEG/PNG up to 8 MB, checked by content). Returns a draft; if the AI service fails the capture stays pending with draft null so the app offers manual entry"
       requestBody: { required: true, content: { multipart/form-data: { schema: { type: object, properties: { image: { type: string, format: binary } } } } } }
       responses: { "200": { description: ok, content: { application/json: { schema: { $ref: "#/components/schemas/CaptureResponse" } } } } }
   /captures/notification:
@@ -44,7 +44,7 @@ paths:
     get: { summary: "Capture inbox (?status=pending)", responses: { "200": { description: ok } } }
   /captures/{id}/confirm:
     post:
-      summary: Confirm a draft (worker may edit fields)
+      summary: "Confirm a draft: the body is the final earning (worker may edit any field). Creates the earning once; 409 CAPTURE_CLOSED if already confirmed or rejected"
       parameters: [ { name: id, in: path, required: true, schema: { type: string } } ]
       requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/EarningDraft" } } } }
       responses: { "200": { description: ok } }
@@ -146,7 +146,7 @@ components:
           properties:
             code:
               type: string
-              description: "UPPER_SNAKE_CASE error code. core-api codes: NOT_FOUND, DUPLICATE_EARNING (409), UNAUTHORIZED, REFRESH_INVALID, REFRESH_REUSED, OTP_INVALID, OTP_LOCKED, OTP_RATE_LIMITED, OTP_RESEND_TOO_SOON, OTP_SEND_FAILED, INVALID_DESTINATION, CHANNEL_NOT_AVAILABLE, VALIDATION_ERROR. ai-service codes include: UNAUTHORIZED, VALIDATION_ERROR, UNSUPPORTED_MEDIA_TYPE, EMPTY_IMAGE, IMAGE_TOO_LARGE, RATE_LIMIT_EXCEEDED, DAILY_QUOTA_EXCEEDED."
+              description: "UPPER_SNAKE_CASE error code. core-api codes: CAPTURE_CLOSED (409), STORAGE_UNAVAILABLE (502), NOT_FOUND, DUPLICATE_EARNING (409), UNAUTHORIZED, REFRESH_INVALID, REFRESH_REUSED, OTP_INVALID, OTP_LOCKED, OTP_RATE_LIMITED, OTP_RESEND_TOO_SOON, OTP_SEND_FAILED, INVALID_DESTINATION, CHANNEL_NOT_AVAILABLE, VALIDATION_ERROR. ai-service codes include: UNAUTHORIZED, VALIDATION_ERROR, UNSUPPORTED_MEDIA_TYPE, EMPTY_IMAGE, IMAGE_TOO_LARGE, RATE_LIMIT_EXCEEDED, DAILY_QUOTA_EXCEEDED."
               example: OTP_EXPIRED
             message: { type: string }
             details: { type: object }

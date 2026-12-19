@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 
 // Minimal in-memory stand-in for the Prisma calls used by the routes.
 export const makeFakeDb = () => {
-  const t = { otpChallenge: [], user: [], refreshToken: [], earning: [], expense: [] };
+  const t = { otpChallenge: [], user: [], refreshToken: [], earning: [], expense: [], capture: [] };
   const cond = (val, v) => {
     if (v === null) return val == null;
     if (v instanceof Date || typeof v !== 'object') return val?.valueOf() === v?.valueOf();
@@ -66,6 +66,7 @@ export const makeFakeDb = () => {
       refreshToken: table('refreshToken'),
       earning: table('earning', () => ({}), ['userId', 'platform', 'periodType', 'dateFrom', 'dateTo']),
       expense: table('expense'),
+      capture: table('capture'),
     },
     reset: () => Object.keys(t).forEach((k) => (t[k] = [])),
   };
