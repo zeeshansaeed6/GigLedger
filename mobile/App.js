@@ -15,6 +15,8 @@ import { OtpScreen } from './src/screens/OtpScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { CaptureScreen } from './src/screens/CaptureScreen';
 import { ConfirmScreen } from './src/screens/ConfirmScreen';
+import { MoneyScreen } from './src/screens/MoneyScreen';
+import { AddExpenseScreen } from './src/screens/AddExpenseScreen';
 import { colors } from './src/theme';
 
 const Stack = createNativeStackNavigator();
@@ -51,6 +53,8 @@ function Routes() {
           <Stack.Screen name="Home" component={HomeScreen} />
           <Stack.Screen name="Capture" component={CaptureScreen} />
           <Stack.Screen name="Confirm" component={ConfirmScreen} />
+          <Stack.Screen name="Money" component={MoneyScreen} />
+          <Stack.Screen name="AddExpense" component={AddExpenseScreen} />
         </>
       ) : (
         <>

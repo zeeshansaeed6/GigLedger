@@ -42,7 +42,8 @@
     "spent": "Spent: {{amount}}",
     "hourly": "True hourly pay: {{amount}}",
     "coverage": "{{pct}}% of your earnings are confirmed",
-    "add": "Add earnings"
+    "add": "Add earnings",
+    "money": "My earnings and expenses"
   },
   "errors": {
     "OTP_INVALID": "That code is not correct or has expired. Try again.",
@@ -105,5 +106,33 @@
     "daily": "Day",
     "weekly": "Week",
     "monthly": "Month"
+  },
+  "money": {
+    "title": "My money",
+    "earnings": "Earnings",
+    "expenses": "Expenses",
+    "noEarnings": "No earnings saved yet.",
+    "noExpenses": "No expenses saved yet.",
+    "delete": "Delete",
+    "deleteTitle": "Delete this entry?",
+    "deleteBody": "This will also change your totals.",
+    "more": "Show more",
+    "addExpense": "Add an expense",
+    "category": "What was it for?",
+    "amount": "Amount (₹)",
+    "date": "Date (YYYY-MM-DD)",
+    "note": "Note (optional)",
+    "err": {
+      "amount": "Enter an amount more than 0",
+      "date": "Use the format YYYY-MM-DD",
+      "note": "Keep the note under 200 letters"
+    }
+  },
+  "categories": {
+    "fuel": "Fuel",
+    "emi": "EMI",
+    "maintenance": "Repairs",
+    "data": "Phone data",
+    "other": "Other"
   }
 }
