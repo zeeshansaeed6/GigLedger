@@ -70,3 +70,13 @@ test('auth:false sends no token and never refreshes', async () => {
   await expect(api('/auth/otp/verify', { method: 'POST', auth: false, body: {} })).rejects.toMatchObject({ code: 'OTP_INVALID' });
   expect(calls()).toEqual(['POST /auth/otp/verify']);
 });
+
+test('sends FormData untouched, without a JSON content type', async () => {
+  global.fetch.mockResolvedValueOnce(reply(200, { ok: 1 }));
+  const body = new FormData();
+  body.append('image', { uri: 'file:///x.jpg', name: 'x', type: 'image/jpeg' });
+  await api('/captures/screenshot', { method: 'POST', body });
+  const [, init] = global.fetch.mock.calls[0];
+  expect(init.body).toBe(body);
+  expect(init.headers['Content-Type']).toBeUndefined();
+});

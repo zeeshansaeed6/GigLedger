@@ -41,7 +41,8 @@
     "earned": "Earned: {{amount}}",
     "spent": "Spent: {{amount}}",
     "hourly": "True hourly pay: {{amount}}",
-    "coverage": "{{pct}}% of your earnings are confirmed"
+    "coverage": "{{pct}}% of your earnings are confirmed",
+    "add": "Add earnings"
   },
   "errors": {
     "OTP_INVALID": "That code is not correct or has expired. Try again.",
@@ -52,6 +53,57 @@
     "INVALID_DESTINATION": "Please check the email address.",
     "VALIDATION_ERROR": "Please check what you typed.",
     "NETWORK_ERROR": "No internet connection. Please try again.",
-    "UNKNOWN_ERROR": "Something went wrong. Please try again."
+    "UNKNOWN_ERROR": "Something went wrong. Please try again.",
+    "DUPLICATE_EARNING": "You already saved earnings for this app and these dates.",
+    "CAPTURE_CLOSED": "This screenshot was already saved or discarded.",
+    "IMAGE_TOO_LARGE": "The picture is too big. Choose one under 8 MB.",
+    "UNSUPPORTED_MEDIA_TYPE": "Please choose a JPEG or PNG picture.",
+    "EMPTY_IMAGE": "The picture was empty. Choose another."
+  },
+  "capture": {
+    "title": "Add earnings",
+    "body": "Pick a screenshot of your earnings from the app. We read it for you, and you check it before it is saved.",
+    "pick": "Choose a screenshot",
+    "manual": "Type it in myself",
+    "reading": "Reading your screenshot…"
+  },
+  "confirm": {
+    "title": "Check your earnings",
+    "intro": "We filled this in from your screenshot. Please check every number.",
+    "aiFailed": "We could not read the screenshot. Please type the numbers in.",
+    "check": "Please check this one",
+    "platform": "App",
+    "period": "Period",
+    "dateFrom": "From date (YYYY-MM-DD)",
+    "dateTo": "To date (YYYY-MM-DD)",
+    "amount": "Total earned (₹)",
+    "trips": "Trips (optional)",
+    "hours": "Hours online (optional)",
+    "incentives": "Incentives (₹, optional)",
+    "save": "Save",
+    "reject": "This is wrong, discard",
+    "err": {
+      "required": "Please choose one",
+      "date": "Use the format YYYY-MM-DD",
+      "order": "This date is before the From date",
+      "amount": "Enter an amount of 0 or more",
+      "whole": "Enter a whole number",
+      "hours": "Enter hours between 0 and 744"
+    }
+  },
+  "platforms": {
+    "swiggy": "Swiggy",
+    "zomato": "Zomato",
+    "uber": "Uber",
+    "ola": "Ola",
+    "rapido": "Rapido",
+    "zepto": "Zepto",
+    "blinkit": "Blinkit",
+    "other": "Other"
+  },
+  "periods": {
+    "daily": "Day",
+    "weekly": "Week",
+    "monthly": "Month"
   }
 }

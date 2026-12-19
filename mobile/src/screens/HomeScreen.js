@@ -37,13 +37,14 @@ function Card({ title, range }) {
   );
 }
 
-export function HomeScreen() {
+export function HomeScreen({ navigation }) {
   const { t } = useTranslation();
   const { signOut } = useAuth();
   const { today, week } = todayAndWeek();
   return (
     <Screen>
       <Text accessibilityRole="header" style={styles.title}>{t('home.title')}</Text>
+      <Button label={t('home.add')} onPress={() => navigation.navigate('Capture')} />
       <Card title={t('home.today')} range={today} />
       <Card title={t('home.week')} range={week} />
       <Button variant="secondary" label={t('home.logout')} onPress={signOut} />

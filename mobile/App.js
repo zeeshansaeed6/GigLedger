@@ -13,6 +13,8 @@ import { WelcomeScreen } from './src/screens/WelcomeScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { OtpScreen } from './src/screens/OtpScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
+import { CaptureScreen } from './src/screens/CaptureScreen';
+import { ConfirmScreen } from './src/screens/ConfirmScreen';
 import { colors } from './src/theme';
 
 const Stack = createNativeStackNavigator();
@@ -45,7 +47,11 @@ function Routes() {
   return (
     <Stack.Navigator screenOptions={options} initialRouteName={hasLanguage ? 'Welcome' : 'Language'}>
       {status === 'signedIn' ? (
-        <Stack.Screen name="Home" component={HomeScreen} />
+        <>
+          <Stack.Screen name="Home" component={HomeScreen} />
+          <Stack.Screen name="Capture" component={CaptureScreen} />
+          <Stack.Screen name="Confirm" component={ConfirmScreen} />
+        </>
       ) : (
         <>
           <Stack.Screen name="Language" component={LanguageScreen} />
