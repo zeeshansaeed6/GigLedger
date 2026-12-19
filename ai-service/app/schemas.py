@@ -4,7 +4,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 Platform = Literal["swiggy", "zomato", "uber", "ola", "rapido", "zepto", "blinkit", "other"]
-Period = Literal["daily", "weekly", "monthly", "trip"]
+Period = Literal["daily", "weekly", "monthly"]
 Language = Literal["en", "hi", "te"]
 
 
@@ -45,7 +45,7 @@ class WorkerSummary(BaseModel):
 class AppealIn(BaseModel):
     """Incident facts supplied by core-api for drafting an appeal letter."""
 
-    platform: Platform | str = "other"
+    platform: Platform = "other"
     occurredOn: date | None = None
     reasonStated: str = Field(default="", max_length=1000)
     workerSummary: WorkerSummary = Field(default_factory=WorkerSummary)

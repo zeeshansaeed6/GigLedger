@@ -83,9 +83,56 @@ paths:
       summary: Short-lived signed portal URL
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [target], properties: { target: { type: string, enum: [insights, statements] } } } } } }
       responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { url: { type: string }, expiresInSec: { type: integer } } } } } } }
+  # Internal ai-service contract (core-api -> ai-service, base http://localhost:8001, X-Internal-Key)
+  /v1/extract/screenshot:
+    post:
+      tags: [internal-ai-service]
+      summary: Extract structured earning draft from a screenshot (internal)
+      security: [{ internalKeyAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [image]
+              properties:
+                image: { type: string, format: binary, description: JPEG or PNG up to 8 MB }
+                hint_platform: { $ref: "#/components/schemas/Platform" }
+      responses:
+        "200": { description: Extracted draft, content: { application/json: { schema: { $ref: "#/components/schemas/ExtractedEarning" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "415": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /v1/extract/notification:
+    post:
+      tags: [internal-ai-service]
+      summary: Extract structured earning draft from an allow-listed notification (internal)
+      security: [{ internalKeyAuth: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/NotificationExtractIn" } } } }
+      responses:
+        "200": { description: Extracted draft, content: { application/json: { schema: { $ref: "#/components/schemas/ExtractedEarning" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /v1/appeal/draft:
+    post:
+      tags: [internal-ai-service]
+      summary: Draft an editable deactivation appeal letter (internal)
+      security: [{ internalKeyAuth: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/AppealDraftIn" } } } }
+      responses:
+        "200": { description: Appeal draft, content: { application/json: { schema: { $ref: "#/components/schemas/AppealDraftOut" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+    internalKeyAuth: { type: apiKey, in: header, name: X-Internal-Key }
   responses:
     Error: { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   schemas:
@@ -96,7 +143,13 @@ components:
         error:
           type: object
           required: [code, message]
-          properties: { code: { type: string, example: OTP_EXPIRED }, message: { type: string }, details: { type: object } }
+          properties:
+            code:
+              type: string
+              description: "UPPER_SNAKE_CASE error code. ai-service codes include: UNAUTHORIZED, VALIDATION_ERROR, UNSUPPORTED_MEDIA_TYPE, EMPTY_IMAGE, IMAGE_TOO_LARGE, RATE_LIMIT_EXCEEDED, DAILY_QUOTA_EXCEEDED."
+              example: OTP_EXPIRED
+            message: { type: string }
+            details: { type: object }
     Health: { type: object, properties: { status: { type: string, example: ok } } }
     OtpRequest: { type: object, required: [channel, destination], properties: { channel: { type: string, enum: [whatsapp, email] }, destination: { type: string } } }
     OtpChallenge: { type: object, properties: { challengeId: { type: string }, expiresInSec: { type: integer }, resendAfterSec: { type: integer } } }
@@ -118,3 +171,44 @@ components:
         needsReview: { type: array, items: { type: string } }
     CaptureResponse: { type: object, properties: { captureId: { type: string }, status: { type: string, enum: [pending, drafted, confirmed, rejected] }, draft: { $ref: "#/components/schemas/EarningDraft" } } }
     Summary: { type: object, properties: { earningsInr: { type: number }, expensesInr: { type: number }, netInr: { type: number }, trips: { type: integer }, onlineHours: { type: number }, trueHourlyInr: { type: number }, coveragePct: { type: number }, byPlatform: { type: array, items: { type: object, properties: { platform: { type: string }, earningsInr: { type: number } } } } } }
+    Platform: { type: string, enum: [swiggy, zomato, uber, ola, rapido, zepto, blinkit, other] }
+    ExtractedEarning:
+      allOf:
+        - $ref: "#/components/schemas/EarningDraft"
+        - type: object
+          required: [model, promptVersion]
+          properties:
+            model: { type: string, example: stub }
+            promptVersion: { type: string, example: stub }
+    NotificationExtractIn:
+      type: object
+      required: [package, postedAt]
+      properties:
+        package: { type: string, maxLength: 256 }
+        title: { type: [string, "null"], maxLength: 512 }
+        text: { type: [string, "null"], maxLength: 2048 }
+        postedAt: { type: string, maxLength: 64 }
+    AppealDraftIn:
+      type: object
+      properties:
+        platform: { $ref: "#/components/schemas/Platform" }
+        occurredOn: { type: [string, "null"], format: date }
+        reasonStated: { type: string, maxLength: 1000 }
+        workerSummary:
+          type: object
+          properties:
+            monthsActive: { type: [integer, "null"] }
+            totalTrips: { type: [integer, "null"] }
+            avgWeeklyEarningsInr: { type: [number, "null"] }
+        workerStatement: { type: string, maxLength: 4000 }
+        language: { type: string, enum: [en, hi, te], default: en }
+    AppealDraftOut:
+      type: object
+      required: [subject, body, placeholders, disclaimer, model, promptVersion]
+      properties:
+        subject: { type: string }
+        body: { type: string }
+        placeholders: { type: array, items: { type: string } }
+        disclaimer: { type: string }
+        model: { type: string }
+        promptVersion: { type: string }

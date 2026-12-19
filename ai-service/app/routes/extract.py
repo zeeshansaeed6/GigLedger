@@ -27,6 +27,7 @@ async def extract_screenshot(
     image: UploadFile,
     hint_platform: Annotated[Platform | None, Form()] = None,
 ) -> ExtractedEarning:
+    # TODO(phase-3): verify JPEG/PNG magic bytes in addition to Content-Type.
     if image.content_type not in ALLOWED_IMAGE_TYPES:
         raise ApiError(
             code="UNSUPPORTED_MEDIA_TYPE",
@@ -61,5 +62,4 @@ async def extract_screenshot(
 @router.post("/notification", response_model=ExtractedEarning)
 def extract_notification(body: NotificationIn) -> ExtractedEarning:
     # Phase 1 stub: returns contract fixture; Phase 5 wires rules + LLM fallback.
-    _ = body
     return _stub()

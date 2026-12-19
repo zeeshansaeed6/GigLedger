@@ -50,11 +50,19 @@ async def http_exception_handler(_request: Request, exc: HTTPException) -> JSONR
 async def validation_exception_handler(
     _request: Request, exc: RequestValidationError
 ) -> JSONResponse:
+    sanitized = [
+        {
+            "loc": list(err.get("loc", [])),
+            "msg": str(err.get("msg", "")),
+            "type": str(err.get("type", "")),
+        }
+        for err in exc.errors()
+    ]
     return JSONResponse(
         status_code=422,
         content=_error_payload(
             "VALIDATION_ERROR",
             "Request validation failed",
-            {"errors": exc.errors()},
+            {"errors": sanitized},
         ),
     )

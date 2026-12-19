@@ -134,3 +134,26 @@ def test_daily_call_cap(monkeypatch):
     )
     assert blocked.status_code == 429
     assert blocked.json()["error"]["code"] == "DAILY_QUOTA_EXCEEDED"
+
+
+def test_validation_error_omits_input_and_ctx():
+    too_long_text = "secret-worker-text-" * 150
+    res = client.post(
+        "/v1/extract/notification",
+        headers=VALID_HEADERS,
+        json={
+            "package": "in.swiggy.deliveryapp",
+            "text": too_long_text,
+            "postedAt": "2026-12-22T21:00:00Z",
+        },
+    )
+    assert res.status_code == 422
+    body = res.json()
+    assert body["error"]["code"] == "VALIDATION_ERROR"
+    errors = body["error"]["details"]["errors"]
+    assert len(errors) >= 1
+    for err in errors:
+        assert set(err.keys()) == {"loc", "msg", "type"}
+    assert "secret-worker-text" not in res.text
+    assert '"input"' not in res.text
+    assert '"ctx"' not in res.text
