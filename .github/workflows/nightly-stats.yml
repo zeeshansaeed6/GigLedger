@@ -1,0 +1,15 @@
+name: nightly-stats
+on:
+  schedule:
+    - cron: "30 20 * * *"
+  workflow_dispatch:
+jobs:
+  pool-stats:
+    runs-on: ubuntu-latest
+    # Skips itself until the repository secrets exist.
+    if: ${{ vars.NIGHTLY_ENABLED == 'true' }}
+    steps:
+      - run: |
+          curl --fail --max-time 60 -X POST \
+            -H "X-Internal-Key: ${{ secrets.PORTAL_INTERNAL_KEY }}" \
+            "${{ secrets.PORTAL_URL }}/internal/jobs/pool-stats"

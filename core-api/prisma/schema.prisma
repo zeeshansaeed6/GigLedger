@@ -1,0 +1,137 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id          String    @id @default(uuid()) @db.Uuid
+  phoneE164   String?   @unique @map("phone_e164")
+  email       String?   @unique
+  name        String?
+  language    String    @default("en")
+  city        String?
+  areaCode    String?   @map("area_code")
+  platforms   String[]
+  poolOptIn   Boolean   @default(false) @map("pool_opt_in")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  refreshTokens RefreshToken[]
+  devices       Device[]
+  captures      Capture[]
+  earnings      Earning[]
+  expenses      Expense[]
+  incidents     Incident[]
+
+  @@map("users")
+}
+
+model OtpChallenge {
+  id          String    @id @default(uuid()) @db.Uuid
+  channel     String
+  destination String
+  codeHash    String    @map("code_hash")
+  expiresAt   DateTime  @map("expires_at")
+  attempts    Int       @default(0)
+  consumedAt  DateTime? @map("consumed_at")
+  ip          String?
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@map("otp_challenges")
+}
+
+model RefreshToken {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  tokenHash  String    @map("token_hash")
+  deviceId   String?   @map("device_id")
+  expiresAt  DateTime  @map("expires_at")
+  revokedAt  DateTime? @map("revoked_at")
+  replacedBy String?   @map("replaced_by") @db.Uuid
+  user       User      @relation(fields: [userId], references: [id])
+
+  @@map("refresh_tokens")
+}
+
+model Device {
+  id                 String  @id @default(uuid()) @db.Uuid
+  userId             String  @map("user_id") @db.Uuid
+  os                 String?
+  appVersion         String? @map("app_version")
+  pushToken          String? @map("push_token")
+  notifAccessGranted Boolean @default(false) @map("notif_access_granted")
+  user               User    @relation(fields: [userId], references: [id])
+
+  @@map("devices")
+}
+
+model Capture {
+  id            String   @id @default(uuid()) @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  source        String // screenshot | notification | manual
+  imageUrl      String?  @map("image_url")
+  rawText       String?  @map("raw_text")
+  packageName   String?  @map("package_name")
+  status        String   @default("pending") // pending | drafted | confirmed | rejected
+  draftJson     Json?    @map("draft_json")
+  model         String?
+  promptVersion String?  @map("prompt_version")
+  createdAt     DateTime @default(now()) @map("created_at")
+  user          User     @relation(fields: [userId], references: [id])
+  earnings      Earning[]
+
+  @@map("captures")
+}
+
+model Earning {
+  id            String    @id @default(uuid()) @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  captureId     String?   @map("capture_id") @db.Uuid
+  platform      String
+  periodType    String    @map("period_type")
+  dateFrom      DateTime  @map("date_from") @db.Date
+  dateTo        DateTime  @map("date_to") @db.Date
+  amountInr     Decimal   @map("amount_inr") @db.Decimal(12, 2)
+  trips         Int?
+  onlineHours   Decimal?  @map("online_hours") @db.Decimal(6, 2)
+  incentivesInr Decimal?  @map("incentives_inr") @db.Decimal(12, 2)
+  confirmedAt   DateTime? @map("confirmed_at")
+  user          User      @relation(fields: [userId], references: [id])
+  capture       Capture?  @relation(fields: [captureId], references: [id])
+
+  @@unique([userId, platform, periodType, dateFrom, dateTo])
+  @@map("earnings")
+}
+
+model Expense {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  category  String // fuel | emi | maintenance | data | other
+  amountInr Decimal  @map("amount_inr") @db.Decimal(12, 2)
+  spentOn   DateTime @map("spent_on") @db.Date
+  note      String?
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@map("expenses")
+}
+
+model Incident {
+  id            String   @id @default(uuid()) @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  platform      String
+  type          String // deactivation | payout_dispute | other
+  occurredOn    DateTime @map("occurred_on") @db.Date
+  reasonStated  String?  @map("reason_stated")
+  evidenceUrls  String[] @map("evidence_urls")
+  appealDraft   String?  @map("appeal_draft")
+  status        String   @default("open")
+  createdAt     DateTime @default(now()) @map("created_at")
+  user          User     @relation(fields: [userId], references: [id])
+
+  @@map("incidents")
+}

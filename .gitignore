@@ -1,0 +1,30 @@
+# env / secrets
+.env
+.env.*
+!.env.example
+*.pem
+# node / expo
+node_modules/
+.expo/
+dist/
+build/
+coverage/
+android/
+ios/
+npm-debug.log*
+# python / django
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+staticfiles/
+db.sqlite3
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+# local tooling
+.claude/

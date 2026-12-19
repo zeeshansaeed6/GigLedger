@@ -1,0 +1,13 @@
+{
+  "earningsInr": 41250.5,
+  "expensesInr": 9800,
+  "netInr": 31450.5,
+  "trips": 612,
+  "onlineHours": 178.5,
+  "trueHourlyInr": 176.2,
+  "coveragePct": 92,
+  "byPlatform": [
+    { "platform": "swiggy", "earningsInr": 25100 },
+    { "platform": "rapido", "earningsInr": 16150.5 }
+  ]
+}

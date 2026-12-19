@@ -1,0 +1,120 @@
+openapi: 3.1.0
+info:
+  title: GigLedger core API
+  version: 0.1.0
+  description: Contract between mobile and core-api. Change by PR before changing code. TODO schemas are stubs.
+servers:
+  - url: http://localhost:4000/v1
+security:
+  - bearerAuth: []
+paths:
+  /health:
+    get: { summary: Liveness, security: [], responses: { "200": { description: ok, content: { application/json: { schema: { $ref: "#/components/schemas/Health" } } } } } }
+  /auth/otp/request:
+    post:
+      summary: Request an OTP (same response whether or not the user exists)
+      security: []
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/OtpRequest" } } } }
+      responses: { "200": { description: ok, content: { application/json: { schema: { $ref: "#/components/schemas/OtpChallenge" } } } }, default: { $ref: "#/components/responses/Error" } }
+  /auth/otp/verify:
+    post:
+      summary: Verify an OTP
+      security: []
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/OtpVerify" } } } }
+      responses: { "200": { description: ok, content: { application/json: { schema: { $ref: "#/components/schemas/AuthResult" } } } }, default: { $ref: "#/components/responses/Error" } }
+  /auth/refresh:
+    post: { summary: Rotate refresh token, security: [], responses: { "200": { description: ok, content: { application/json: { schema: { $ref: "#/components/schemas/AuthResult" } } } }, default: { $ref: "#/components/responses/Error" } } }
+  /auth/logout:
+    post: { summary: Revoke refresh token, responses: { "204": { description: done }, default: { $ref: "#/components/responses/Error" } } }
+  /me:
+    get: { summary: Profile, responses: { "200": { description: ok, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } } } }
+    patch: { summary: Update profile, responses: { "200": { description: ok, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } } } }
+    delete: { summary: Delete account and data, responses: { "204": { description: done } } }
+  /captures/screenshot:
+    post:
+      summary: Upload a screenshot, get a draft
+      requestBody: { required: true, content: { multipart/form-data: { schema: { type: object, properties: { image: { type: string, format: binary } } } } } }
+      responses: { "200": { description: ok, content: { application/json: { schema: { $ref: "#/components/schemas/CaptureResponse" } } } } }
+  /captures/notification:
+    post:
+      summary: Send an allow-listed notification
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [package, postedAt], properties: { package: { type: string }, title: { type: string }, text: { type: string }, postedAt: { type: string, format: date-time } } } } } }
+      responses: { "200": { description: ok, content: { application/json: { schema: { $ref: "#/components/schemas/CaptureResponse" } } } } }
+  /captures:
+    get: { summary: "Capture inbox (?status=pending)", responses: { "200": { description: ok } } }
+  /captures/{id}/confirm:
+    post:
+      summary: Confirm a draft (worker may edit fields)
+      parameters: [ { name: id, in: path, required: true, schema: { type: string } } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/EarningDraft" } } } }
+      responses: { "200": { description: ok } }
+  /captures/{id}/reject:
+    post: { summary: Reject a draft, parameters: [ { name: id, in: path, required: true, schema: { type: string } } ], responses: { "204": { description: done } } }
+  /earnings:
+    get: { summary: "List earnings (from, to, platform, limit, cursor)", responses: { "200": { description: ok } } }
+    post: { summary: Manual entry, responses: { "201": { description: created } } }
+  /earnings/{id}:
+    patch: { summary: Edit, parameters: [ { name: id, in: path, required: true, schema: { type: string } } ], responses: { "200": { description: ok } } }
+    delete: { summary: Delete, parameters: [ { name: id, in: path, required: true, schema: { type: string } } ], responses: { "204": { description: done } } }
+  /expenses:
+    get: { summary: List expenses, responses: { "200": { description: ok } } }
+    post: { summary: Add expense, responses: { "201": { description: created } } }
+  /expenses/{id}:
+    delete: { summary: Delete expense, parameters: [ { name: id, in: path, required: true, schema: { type: string } } ], responses: { "204": { description: done } } }
+  /summary:
+    get:
+      summary: Totals, net, true hourly rate, coverage
+      parameters: [ { name: from, in: query, schema: { type: string, format: date } }, { name: to, in: query, schema: { type: string, format: date } } ]
+      responses: { "200": { description: ok, content: { application/json: { schema: { $ref: "#/components/schemas/Summary" } } } } }
+  /statements:
+    get: { summary: List statements, responses: { "200": { description: ok } } }
+    post: { summary: Generate a statement via portal, responses: { "201": { description: created } } }
+  /statements/{id}/pdf:
+    get: { summary: Stream the PDF, parameters: [ { name: id, in: path, required: true, schema: { type: string } } ], responses: { "200": { description: PDF, content: { application/pdf: { schema: { type: string, format: binary } } } } } }
+  /incidents:
+    get: { summary: List incidents, responses: { "200": { description: ok } } }
+    post: { summary: Create incident, responses: { "201": { description: created } } }
+  /incidents/{id}:
+    patch: { summary: Update incident, parameters: [ { name: id, in: path, required: true, schema: { type: string } } ], responses: { "200": { description: ok } } }
+  /incidents/{id}/appeal-draft:
+    post: { summary: AI appeal draft (not legal advice), parameters: [ { name: id, in: path, required: true, schema: { type: string } } ], responses: { "200": { description: ok } } }
+  /webview-token:
+    post:
+      summary: Short-lived signed portal URL
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [target], properties: { target: { type: string, enum: [insights, statements] } } } } } }
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { url: { type: string }, expiresInSec: { type: integer } } } } } } }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  responses:
+    Error: { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties: { code: { type: string, example: OTP_EXPIRED }, message: { type: string }, details: { type: object } }
+    Health: { type: object, properties: { status: { type: string, example: ok } } }
+    OtpRequest: { type: object, required: [channel, destination], properties: { channel: { type: string, enum: [whatsapp, email] }, destination: { type: string } } }
+    OtpChallenge: { type: object, properties: { challengeId: { type: string }, expiresInSec: { type: integer }, resendAfterSec: { type: integer } } }
+    OtpVerify: { type: object, required: [challengeId, code], properties: { challengeId: { type: string }, code: { type: string }, device: { type: object } } }
+    AuthResult: { type: object, properties: { accessToken: { type: string }, refreshToken: { type: string }, user: { $ref: "#/components/schemas/User" }, isNewUser: { type: boolean } } }
+    User: { type: object, properties: { id: { type: string }, name: { type: string }, language: { type: string, enum: [en, hi, te] }, city: { type: string }, areaCode: { type: string }, platforms: { type: array, items: { type: string } }, poolOptIn: { type: boolean } } }
+    EarningDraft:
+      type: object
+      properties:
+        platform: { type: [string, "null"] }
+        periodType: { type: [string, "null"], enum: [daily, weekly, monthly, null] }
+        dateFrom: { type: [string, "null"], format: date }
+        dateTo: { type: [string, "null"], format: date }
+        amountInr: { type: [number, "null"] }
+        trips: { type: [integer, "null"] }
+        onlineHours: { type: [number, "null"] }
+        incentivesInr: { type: [number, "null"] }
+        confidence: { type: object, additionalProperties: { type: number } }
+        needsReview: { type: array, items: { type: string } }
+    CaptureResponse: { type: object, properties: { captureId: { type: string }, status: { type: string, enum: [pending, drafted, confirmed, rejected] }, draft: { $ref: "#/components/schemas/EarningDraft" } } }
+    Summary: { type: object, properties: { earningsInr: { type: number }, expensesInr: { type: number }, netInr: { type: number }, trips: { type: integer }, onlineHours: { type: number }, trueHourlyInr: { type: number }, coveragePct: { type: number }, byPlatform: { type: array, items: { type: object, properties: { platform: { type: string }, earningsInr: { type: number } } } } } }

@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "GigLedger",
+    "slug": "gigledger",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "android": { "package": "app.gigledger.mobile" },
+    "ios": { "bundleIdentifier": "app.gigledger.mobile" }
+  }
+}
