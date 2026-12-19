@@ -2,7 +2,8 @@
   "common": {
     "continue": "Continue",
     "back": "Back",
-    "loading": "Please wait"
+    "loading": "Please wait",
+    "retry": "Try again"
   },
   "language": {
     "title": "Choose your language",
@@ -32,9 +33,15 @@
     "wrongEmail": "Use a different email"
   },
   "home": {
-    "title": "Welcome to GigLedger",
-    "body": "You are logged in. Your earnings will appear here.",
-    "logout": "Log out"
+    "title": "Your earnings",
+    "logout": "Log out",
+    "today": "Today",
+    "week": "This week",
+    "net": "Take-home after expenses",
+    "earned": "Earned: {{amount}}",
+    "spent": "Spent: {{amount}}",
+    "hourly": "True hourly pay: {{amount}}",
+    "coverage": "{{pct}}% of your earnings are confirmed"
   },
   "errors": {
     "OTP_INVALID": "That code is not correct or has expired. Try again.",
