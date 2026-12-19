@@ -18,15 +18,16 @@ export const setSignedOutHandler = (fn) => {
 };
 
 async function raw(path, { method = 'GET', body, token } = {}) {
+  const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
   let res;
   try {
     res = await fetch(`${BASE}${path}`, {
       method,
       headers: {
-        ...(body && { 'Content-Type': 'application/json' }),
+        ...(body && !isForm && { 'Content-Type': 'application/json' }),
         ...(token && { Authorization: `Bearer ${token}` }),
       },
-      body: body && JSON.stringify(body),
+      body: body && (isForm ? body : JSON.stringify(body)),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch {
