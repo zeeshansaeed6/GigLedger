@@ -28,7 +28,7 @@ paths:
     post: { summary: Revoke refresh token, responses: { "204": { description: done }, default: { $ref: "#/components/responses/Error" } } }
   /me:
     get: { summary: Profile, responses: { "200": { description: ok, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } } } }
-    patch: { summary: Update profile, responses: { "200": { description: ok, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } } } }
+    patch: { summary: "Update profile (name, city and areaCode accept null to clear)", responses: { "200": { description: ok, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } } } }
     delete: { summary: Delete account and data, responses: { "204": { description: done } } }
   /captures/screenshot:
     post:

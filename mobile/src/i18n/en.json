@@ -43,7 +43,8 @@
     "hourly": "True hourly pay: {{amount}}",
     "coverage": "{{pct}}% of your earnings are confirmed",
     "add": "Add earnings",
-    "money": "My earnings and expenses"
+    "money": "My earnings and expenses",
+    "settings": "Settings"
   },
   "errors": {
     "OTP_INVALID": "That code is not correct or has expired. Try again.",
@@ -134,5 +135,21 @@
     "maintenance": "Repairs",
     "data": "Phone data",
     "other": "Other"
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "name": "Your name",
+    "city": "City",
+    "area": "Area (for pay comparison)",
+    "areaHint": "For example: Madhapur",
+    "saved": "Saved",
+    "poolTitle": "Share my pay anonymously",
+    "poolBody": "If you turn this on, your hourly pay is added to a group figure for your area, with at least 10 workers. Nobody can see your name or your own numbers. You can turn it off any time.",
+    "poolConfirm": "Your hourly pay will be added to an anonymous group figure for your area. Nobody will see your name or your numbers. Turn it on?",
+    "poolYes": "Turn on",
+    "deleteTitle": "Delete my account",
+    "deleteBody": "Your account is closed now and all your data is removed after 30 days. This cannot be undone.",
+    "deleteYes": "Delete everything"
   }
 }
