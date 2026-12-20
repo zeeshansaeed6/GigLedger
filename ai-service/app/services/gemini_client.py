@@ -1,8 +1,9 @@
-"""Google Gen AI (Gemini) client with timeout and single-retry handling."""
+"""Google Gen AI (Gemini) client with total time-budget and retry handling."""
 
 import asyncio
 import json
 import logging
+import time
 from typing import Any
 
 from google import genai
@@ -22,8 +23,12 @@ def _call_gemini_sync(
     image_bytes: bytes | None = None,
     mime_type: str = "image/jpeg",
     response_schema: dict[str, Any] | None = None,
+    timeout_sec: float = 11.0,
 ) -> dict[str, Any]:
-    client = genai.Client(api_key=settings.gemini_api_key)
+    client = genai.Client(
+        api_key=settings.gemini_api_key,
+        http_options=types.HttpOptions(timeout=int(max(1.0, timeout_sec) * 1000)),
+    )
     contents: list[Any] = [prompt]
     if image_bytes is not None:
         contents.append(types.Part.from_bytes(data=image_bytes, mime_type=mime_type))
@@ -53,20 +58,30 @@ async def generate_json(
     mime_type: str = "image/jpeg",
     response_schema: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Call Gemini for structured JSON output with timeout and one retry."""
+    """Call Gemini within a single total time budget, retrying only if time remains."""
     if not settings.gemini_api_key or not settings.gemini_model:
         raise GeminiUnavailableError("Gemini API key or model is not configured")
 
+    deadline = time.monotonic() + float(settings.request_timeout_sec)
     last_exc: Exception | None = None
+
     for attempt in range(2):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0 or (attempt == 1 and remaining <= 1.0):
+            break
         try:
             return await asyncio.wait_for(
                 asyncio.to_thread(
-                    _call_gemini_sync, prompt, image_bytes, mime_type, response_schema
+                    _call_gemini_sync,
+                    prompt,
+                    image_bytes,
+                    mime_type,
+                    response_schema,
+                    remaining,
                 ),
-                timeout=float(settings.request_timeout_sec),
+                timeout=remaining,
             )
-        except Exception as exc:  # noqa: BLE001 - retry once on any SDK/timeout failure
+        except Exception as exc:  # noqa: BLE001 - retry once if budget remains
             last_exc = exc
             if attempt == 0:
                 continue

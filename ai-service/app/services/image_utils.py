@@ -9,6 +9,7 @@ from app.errors import ApiError
 JPEG_MAGIC = b"\xff\xd8\xff"
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 MAX_IMAGE_SIDE = 1600
+Image.MAX_IMAGE_PIXELS = 25_000_000
 
 
 def verify_image_magic_bytes(data: bytes) -> str:
@@ -43,9 +44,9 @@ def clean_image(data: bytes, max_side: int = MAX_IMAGE_SIDE) -> tuple[bytes, str
             out = io.BytesIO()
             rgb.save(out, format="JPEG", quality=90, optimize=True)
             return out.getvalue(), "image/jpeg"
-    except (UnidentifiedImageError, OSError, ValueError) as exc:
+    except (Image.DecompressionBombError, UnidentifiedImageError, OSError, ValueError) as exc:
         raise ApiError(
             code="UNSUPPORTED_MEDIA_TYPE",
-            message="Uploaded file is not a readable image",
+            message="Uploaded file is not a valid or safe image",
             status_code=415,
         ) from exc

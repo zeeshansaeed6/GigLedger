@@ -1,5 +1,6 @@
 """Screenshot extraction pipeline: clean -> cache -> Gemini -> fallback -> validate."""
 
+import asyncio
 import hashlib
 from pathlib import Path
 from typing import Any
@@ -27,7 +28,19 @@ SCREENSHOT_RESPONSE_SCHEMA: dict[str, Any] = {
         "trips": {"type": "INTEGER", "nullable": True},
         "onlineHours": {"type": "NUMBER", "nullable": True},
         "incentivesInr": {"type": "NUMBER", "nullable": True},
-        "confidence": {"type": "OBJECT"},
+        "confidence": {
+            "type": "OBJECT",
+            "properties": {
+                "platform": {"type": "NUMBER"},
+                "periodType": {"type": "NUMBER"},
+                "dateFrom": {"type": "NUMBER"},
+                "dateTo": {"type": "NUMBER"},
+                "amountInr": {"type": "NUMBER"},
+                "trips": {"type": "NUMBER"},
+                "onlineHours": {"type": "NUMBER"},
+                "incentivesInr": {"type": "NUMBER"},
+            },
+        },
     },
 }
 
@@ -44,7 +57,7 @@ async def extract_from_screenshot(
     hint_platform: Platform | None = None,
 ) -> tuple[ExtractedEarning, LogStatus]:
     """Extract an earning draft from a screenshot image in memory."""
-    cleaned_bytes, mime_type = clean_image(raw_bytes)
+    cleaned_bytes, mime_type = await asyncio.to_thread(clean_image, raw_bytes)
 
     digest = hashlib.sha256(raw_bytes).hexdigest()
     cache_key = f"{digest}:{hint_platform or ''}"
@@ -66,16 +79,10 @@ async def extract_from_screenshot(
             model=settings.gemini_model,
             prompt_version=PROMPT_VERSION,
         )
-        status: LogStatus = "ok"
+        extraction_cache.set(cache_key, draft)
+        return draft, "ok"
     except GeminiUnavailableError:
-        draft = await _fallback_async(cleaned_bytes, hint_platform)
-        status = "fallback"
-
-    extraction_cache.set(cache_key, draft)
-    return draft, status
-
-
-async def _fallback_async(cleaned_bytes: bytes, hint_platform: Platform | None) -> ExtractedEarning:
-    import asyncio
-
-    return await asyncio.to_thread(run_ocr_fallback, cleaned_bytes, hint_platform, PROMPT_VERSION)
+        draft = await asyncio.to_thread(
+            run_ocr_fallback, cleaned_bytes, hint_platform, PROMPT_VERSION
+        )
+        return draft, "fallback"

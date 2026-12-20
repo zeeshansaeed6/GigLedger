@@ -1,5 +1,5 @@
 import io
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -7,13 +7,14 @@ from PIL import Image
 
 from app.config import settings
 from app.main import app
-from app.services import extractor, ocr_fallback
+from app.services import extractor, ocr_fallback, validators
 from app.services.cache import extraction_cache
 from app.services.gemini_client import GeminiUnavailableError
 from app.services.image_utils import clean_image
 from app.services.rate_limit import rate_limiter
 from app.services.validators import (
     normalise_and_validate,
+    normalise_platform,
     parse_date_value,
     parse_duration_hours,
     parse_inr,
@@ -79,7 +80,7 @@ def test_validators_flag_out_of_range_and_bad_dates():
             "platform": "Swiggy Delivery",
             "periodType": "daily",
             "dateFrom": (ref + timedelta(days=2)).isoformat(),
-            "dateTo": (ref - timedelta(days=200)).isoformat(),
+            "dateTo": (ref - timedelta(days=400)).isoformat(),
             "amountInr": "Rs 6,00,000",
             "onlineHours": "26h 0m",
             "confidence": {"amountInr": 0.99, "dateFrom": 0.95, "onlineHours": 0.9},
@@ -180,3 +181,112 @@ def test_screenshot_fallback_manual_and_tesseract(monkeypatch):
     assert d2["amountInr"] == 850.0
     assert d2["trips"] == 14
     assert d2["onlineHours"] == 5.5
+
+
+def test_failed_gemini_not_cached_and_second_call_retries(monkeypatch):
+    calls = {"count": 0}
+    monkeypatch.setattr(settings, "gemini_model", "gemini-2.5-flash")
+
+    async def flaky_gemini(**_kwargs):
+        calls["count"] += 1
+        if calls["count"] == 1:
+            raise GeminiUnavailableError("temporary outage")
+        return {
+            "platform": "swiggy",
+            "periodType": "daily",
+            "dateFrom": "2026-12-20",
+            "dateTo": "2026-12-20",
+            "amountInr": 750.0,
+            "confidence": {"platform": 0.95, "dateFrom": 0.95, "amountInr": 0.95},
+        }
+
+    monkeypatch.setattr(extractor, "generate_json", flaky_gemini)
+    monkeypatch.setattr(settings, "tesseract_enabled", False)
+    png_bytes = _make_image_bytes()
+
+    r1 = client.post(
+        "/v1/extract/screenshot",
+        headers=VALID_HEADERS,
+        files={"image": ("earn.png", png_bytes, "image/png")},
+    )
+    assert r1.status_code == 200
+    assert r1.json()["model"] == "fallback-manual"
+
+    r2 = client.post(
+        "/v1/extract/screenshot",
+        headers=VALID_HEADERS,
+        files={"image": ("earn.png", png_bytes, "image/png")},
+    )
+    assert r2.status_code == 200
+    assert calls["count"] == 2
+    assert r2.json()["model"] == "gemini-2.5-flash"
+    assert r2.json()["amountInr"] == 750.0
+
+
+def test_ist_late_night_date_not_rejected_as_future(monkeypatch):
+    class FakeDatetime:
+        @classmethod
+        def now(cls, tz=None):
+            # 2026-12-20 19:00 UTC == 2026-12-21 00:30 IST
+            base = datetime(2026, 12, 20, 19, 0, tzinfo=UTC)
+            return base.astimezone(tz) if tz is not None else base
+
+        @classmethod
+        def strptime(cls, date_string, fmt):
+            return datetime.strptime(date_string, fmt)
+
+    monkeypatch.setattr(validators, "datetime", FakeDatetime)
+    result = normalise_and_validate(
+        {
+            "platform": "swiggy",
+            "periodType": "daily",
+            "dateFrom": "2026-12-21",
+            "dateTo": "2026-12-21",
+            "amountInr": 500,
+            "confidence": {"platform": 0.9, "dateFrom": 0.9, "amountInr": 0.9},
+        },
+        model="gemini-test",
+    )
+    assert result.dateFrom == date(2026, 12, 21)
+    assert result.dateTo == date(2026, 12, 21)
+    assert "dateFrom" not in result.needsReview
+
+
+def test_decompression_bomb_returns_415(monkeypatch):
+    monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", 100)
+    png_bytes = _make_image_bytes(size=(20, 20))
+    res = client.post(
+        "/v1/extract/screenshot",
+        headers=VALID_HEADERS,
+        files={"image": ("bomb.png", png_bytes, "image/png")},
+    )
+    assert res.status_code == 415
+    assert res.json()["error"]["code"] == "UNSUPPORTED_MEDIA_TYPE"
+
+
+def test_whole_word_platform_matching_avoids_ola_false_positive():
+    parsed = ocr_fallback.parse_ocr_text("Rapido scholar earnings Rs 400")
+    assert parsed["platform"] == "rapido"
+    assert ocr_fallback.parse_ocr_text("scholar bonus Rs 400")["platform"] is None
+    assert normalise_platform("scholar driver") is None
+    assert normalise_platform("Ola Driver") == "ola"
+
+
+def test_trips_up_to_5000_and_age_up_to_366_days_allowed():
+    ref = date(2026, 12, 20)
+    old_date = (ref - timedelta(days=300)).isoformat()
+    result = normalise_and_validate(
+        {
+            "platform": "uber",
+            "periodType": "monthly",
+            "dateFrom": old_date,
+            "dateTo": old_date,
+            "amountInr": 45000,
+            "trips": 2500,
+            "confidence": {"platform": 0.95, "dateFrom": 0.95, "amountInr": 0.95},
+        },
+        model="gemini-test",
+        today=ref,
+    )
+    assert result.trips == 2500
+    assert result.dateFrom == ref - timedelta(days=300)

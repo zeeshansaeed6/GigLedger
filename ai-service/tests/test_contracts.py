@@ -101,7 +101,7 @@ def test_extracted_earning_bounds():
     with pytest.raises(ValidationError):
         ExtractedEarning(amountInr=500001)
     with pytest.raises(ValidationError):
-        ExtractedEarning(trips=1001)
+        ExtractedEarning(trips=5001)
     with pytest.raises(ValidationError):
         ExtractedEarning(onlineHours=745)
 

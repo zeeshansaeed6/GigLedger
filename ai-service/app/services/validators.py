@@ -1,10 +1,13 @@
 """Normalisation and independent validation for extracted earnings."""
 
 import re
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from app.schemas import ExtractedEarning, Period, Platform
+
+IST = ZoneInfo("Asia/Kolkata")
 
 ALLOWED_PLATFORMS: set[str] = {
     "swiggy",
@@ -17,7 +20,7 @@ ALLOWED_PLATFORMS: set[str] = {
     "other",
 }
 ALLOWED_PERIODS: set[str] = {"daily", "weekly", "monthly"}
-MAX_AGE_DAYS = 120
+MAX_AGE_DAYS = 366
 CONFIDENCE_REVIEW_THRESHOLD = 0.7
 
 _PLATFORM_ALIASES: dict[str, Platform] = {
@@ -148,7 +151,7 @@ def normalise_platform(value: Any) -> Platform | None:
     if key in _PLATFORM_ALIASES:
         return _PLATFORM_ALIASES[key]
     for alias, target in _PLATFORM_ALIASES.items():
-        if alias != "other" and alias in key:
+        if alias != "other" and re.search(rf"\b{re.escape(alias)}\b", key):
             return target
     return None
 
@@ -181,7 +184,7 @@ def normalise_and_validate(
     today: date | None = None,
 ) -> ExtractedEarning:
     """Normalise model/OCR output and enforce independent domain validation."""
-    ref_today = today or datetime.now(UTC).date()
+    ref_today = today or datetime.now(IST).date()
     oldest_allowed = ref_today - timedelta(days=MAX_AGE_DAYS)
 
     platform = normalise_platform(raw.get("platform"))
@@ -210,7 +213,7 @@ def normalise_and_validate(
         amount_inr = None
         flag("amountInr")
 
-    if trips is not None and not (0 <= trips <= 1000):
+    if trips is not None and not (0 <= trips <= 5000):
         trips = None
         flag("trips")
 

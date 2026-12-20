@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     direct_url: str = ""
     tesseract_enabled: bool = False
     max_image_mb: int = 8
-    request_timeout_sec: int = 20
+    request_timeout_sec: int = 11
     log_level: str = "info"
     rate_limit_per_min: int = 30
     daily_call_cap: int = 1000

@@ -26,7 +26,7 @@ def parse_ocr_text(text: str) -> dict[str, Any]:
     lower = text.lower()
     platform: str | None = None
     for candidate in ("swiggy", "zomato", "uber", "ola", "rapido", "zepto", "blinkit"):
-        if candidate in lower:
+        if re.search(rf"\b{candidate}\b", lower):
             platform = candidate
             break
 
