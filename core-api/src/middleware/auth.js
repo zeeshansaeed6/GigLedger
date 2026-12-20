@@ -7,6 +7,7 @@ export const requireAuth = (req, _res, next) => {
   try {
     const claims = jwt.verify(token, process.env.JWT_PUBLIC_KEY.replace(/\\n/g, '\n'), {
       algorithms: ['RS256'],
+      audience: 'api',
     });
     req.userId = claims.sub;
     next();
