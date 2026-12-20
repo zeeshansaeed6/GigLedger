@@ -5,7 +5,8 @@ import { prisma } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { AppError } from '../utils/errors.js';
-import { extractScreenshot } from '../services/aiClient.js';
+import { extractNotification, extractScreenshot } from '../services/aiClient.js';
+import { allowedPackages } from '../utils/notifications.js';
 import { uploadImage } from '../services/storage.js';
 import { earningCreateSchema, earningDto, duplicateAs409 } from './earnings.js';
 
@@ -53,6 +54,44 @@ captures.post('/captures/screenshot', takeImage, async (req, res) => {
   });
   // If the AI service fails or is slow the worker is never blocked: stay pending, app offers manual entry.
   const ai = await extractScreenshot({ buffer, mimetype }).catch(() => null);
+  if (!ai) return res.json({ captureId: capture.id, status: 'pending', draft: null });
+
+  const { model, promptVersion, ...draft } = ai;
+  const updated = await prisma.capture.update({
+    where: { id: capture.id },
+    data: { status: 'drafted', draftJson: draft, model, promptVersion },
+  });
+  res.json(view(updated));
+});
+
+const notificationSchema = z
+  .object({
+    package: z.string().trim().min(1).max(256),
+    title: z.string().max(512).optional(),
+    text: z.string().max(2048).optional(),
+    postedAt: z.string().datetime({ offset: true }),
+  })
+  .strict();
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// The phone filters first; the server enforces the allow-list again and stores nothing for other apps.
+captures.post('/captures/notification', validate(notificationSchema), async (req, res) => {
+  const { package: pkg, title, text, postedAt } = req.body;
+  if (!allowedPackages().has(pkg)) throw new AppError('PACKAGE_NOT_ALLOWED', 422);
+  const rawText = [title, text].filter(Boolean).join('\n');
+  if (!rawText) throw new AppError('VALIDATION_ERROR', 422);
+
+  // Android can post the same notification again: return the capture we already have.
+  const since = new Date(Date.now() - DAY_MS);
+  const dup = await prisma.capture.findFirst({
+    where: { userId: req.userId, source: 'notification', packageName: pkg, rawText, createdAt: { gte: since }, status: { not: 'rejected' } },
+  });
+  if (dup) return res.json(view(dup));
+
+  const capture = await prisma.capture.create({
+    data: { userId: req.userId, source: 'notification', packageName: pkg, rawText, status: 'pending' },
+  });
+  const ai = await extractNotification({ package: pkg, title, text, postedAt }).catch(() => null);
   if (!ai) return res.json({ captureId: capture.id, status: 'pending', draft: null });
 
   const { model, promptVersion, ...draft } = ai;
