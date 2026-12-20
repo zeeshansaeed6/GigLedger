@@ -6,6 +6,7 @@ import { requireAuth } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { AppError } from '../utils/errors.js';
 import { extractNotification, extractScreenshot } from '../services/aiClient.js';
+import { perUser } from '../middleware/rateLimit.js';
 import { allowedPackages } from '../utils/notifications.js';
 import { uploadImage } from '../services/storage.js';
 import { earningCreateSchema, earningDto, duplicateAs409 } from './earnings.js';
@@ -16,7 +17,7 @@ captures.use('/captures', requireAuth);
 const MAX_BYTES = 8 * 1024 * 1024;
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: MAX_BYTES, files: 1 },
+  limits: { fileSize: MAX_BYTES, files: 1, fields: 2 },
 });
 
 // Trust the bytes, not the client's Content-Type.
@@ -42,7 +43,7 @@ const view = (c) => ({
   draft: draftOf(c),
 });
 
-captures.post('/captures/screenshot', takeImage, async (req, res) => {
+captures.post('/captures/screenshot', perUser(60), takeImage, async (req, res) => {
   const buffer = req.file?.buffer;
   if (!buffer?.length) throw new AppError('EMPTY_IMAGE', 422);
   const mimetype = imageType(buffer);
@@ -75,7 +76,7 @@ const notificationSchema = z
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 // The phone filters first; the server enforces the allow-list again and stores nothing for other apps.
-captures.post('/captures/notification', validate(notificationSchema), async (req, res) => {
+captures.post('/captures/notification', perUser(300), validate(notificationSchema), async (req, res) => {
   const { package: pkg, title, text, postedAt } = req.body;
   if (!allowedPackages().has(pkg)) throw new AppError('PACKAGE_NOT_ALLOWED', 422);
   const rawText = [title, text].filter(Boolean).join('\n');

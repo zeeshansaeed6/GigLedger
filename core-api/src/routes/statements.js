@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { perUser } from '../middleware/rateLimit.js';
 import { requireAuth } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { AppError } from '../utils/errors.js';
@@ -16,7 +17,7 @@ const createSchema = z
   .refine((r) => r.to >= r.from, 'to before from')
   .refine((r) => r.to - r.from <= 366 * 86400000, 'range over one year');
 
-statements.post('/statements', validate(createSchema), async (req, res) => {
+statements.post('/statements', perUser(20), validate(createSchema), async (req, res) => {
   const { from, to } = req.body;
   const made = await createStatement({ userId: req.userId, from: toDay(from), to: toDay(to) });
   res.status(201).json(made);

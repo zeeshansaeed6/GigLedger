@@ -8,6 +8,7 @@ import { day, toDay } from '../utils/dates.js';
 import { uploadImage } from '../services/storage.js';
 import { draftAppeal } from '../services/aiClient.js';
 import { aiPlatform, workerSummary } from '../services/appealFacts.js';
+import { perUser } from '../middleware/rateLimit.js';
 import { takeImage, imageType } from './captures.js';
 
 export const incidents = Router();
@@ -73,7 +74,7 @@ incidents.patch('/incidents/:id', validate(patchSchema), async (req, res) => {
   res.json(dto(await prisma.incident.update({ where: { id: i.id }, data: req.body })));
 });
 
-incidents.post('/incidents/:id/evidence', takeImage, async (req, res) => {
+incidents.post('/incidents/:id/evidence', perUser(30), takeImage, async (req, res) => {
   const i = await own(req);
   const buffer = req.file?.buffer;
   if (!buffer?.length) throw new AppError('EMPTY_IMAGE', 422);
@@ -89,7 +90,7 @@ incidents.post('/incidents/:id/evidence', takeImage, async (req, res) => {
 });
 
 // The letter is a draft the worker edits (PATCH appealDraft). Not legal advice.
-incidents.post('/incidents/:id/appeal-draft', validate(draftSchema), async (req, res) => {
+incidents.post('/incidents/:id/appeal-draft', perUser(10), validate(draftSchema), async (req, res) => {
   const i = await own(req);
   const [user, earnings] = await Promise.all([
     prisma.user.findFirst({ where: { id: req.userId }, select: { language: true } }),

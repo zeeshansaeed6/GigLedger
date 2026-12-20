@@ -10,6 +10,7 @@ export const signAccessToken = (userId) =>
   jwt.sign({}, pem(process.env.JWT_PRIVATE_KEY), {
     algorithm: 'RS256',
     subject: userId,
+    audience: 'api', // a portal WebView token must never work as an API token
     expiresIn: '15m',
   });
 
