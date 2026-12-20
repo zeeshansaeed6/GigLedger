@@ -92,7 +92,7 @@ test('bad input uses the shared error shape and never echoes values', async () =
   expect((await ask('not-an-email')).body.error.code).toBe('INVALID_DESTINATION');
 });
 
-test('WhatsApp is not available yet and consumes no quota', async () => {
+test('WhatsApp is unavailable until Meta credentials are set, and consumes no quota', async () => {
   const r = await request(app).post('/v1/auth/otp/request').send({ channel: 'whatsapp', destination: '9876543210' });
   expect(r.status).toBe(501);
   expect(fake.t.otpChallenge).toHaveLength(0);

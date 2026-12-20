@@ -7,7 +7,8 @@ export const normalizePhone = (raw) => {
   return `+91${digits.replace(/^0+/, '')}`;
 };
 
-const e164 = z.string().regex(/^\+[1-9]\d{7,14}$/);
+// WhatsApp codes cost money per message and GigLedger is India-only: accept Indian mobile numbers only.
+const e164 = z.string().regex(/^\+91[6-9]\d{9}$/);
 const email = z.string().email().max(254);
 
 export const parseDestination = (channel, raw) => {

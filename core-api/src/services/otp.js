@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { prisma } from '../db.js';
 import { AppError } from '../utils/errors.js';
 import { sendEmailOtp } from './email.js';
+import { sendWhatsappOtp, whatsappConfigured } from './whatsapp.js';
 
 const MIN = 60 * 1000;
 const MAX_PER_DESTINATION = 3; // per 15 min
@@ -34,8 +35,8 @@ async function assertRateLimits({ destination, ip }) {
 }
 
 export async function requestOtp({ channel, destination, ip }) {
-  // TODO(week 3): WhatsApp channel.
-  if (channel !== 'email') throw new AppError('CHANNEL_NOT_AVAILABLE', 501);
+  // Not set up (no Meta credentials or template yet): refuse before any quota is used.
+  if (channel === 'whatsapp' && !whatsappConfigured()) throw new AppError('CHANNEL_NOT_AVAILABLE', 501);
   await assertRateLimits({ destination, ip });
   const id = crypto.randomUUID();
   const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
@@ -49,7 +50,7 @@ export async function requestOtp({ channel, destination, ip }) {
       expiresAt: new Date(Date.now() + 5 * MIN),
     },
   });
-  await sendEmailOtp(destination, code);
+  await (channel === 'whatsapp' ? sendWhatsappOtp : sendEmailOtp)(destination, code);
   return { challengeId: id, expiresInSec: 300, resendAfterSec: RESEND_AFTER_SEC };
 }
 

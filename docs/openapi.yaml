@@ -12,7 +12,7 @@ paths:
     get: { summary: Liveness, security: [], responses: { "200": { description: ok, content: { application/json: { schema: { $ref: "#/components/schemas/Health" } } } } } }
   /auth/otp/request:
     post:
-      summary: Request an OTP (same response whether or not the user exists)
+      summary: "Request an OTP (same response whether or not the user exists). Channels: email, whatsapp. WhatsApp accepts Indian mobile numbers only (+91 followed by 6-9 and 9 digits, spaces and a leading 0 are fine) else 422 INVALID_DESTINATION; 501 CHANNEL_NOT_AVAILABLE until WhatsApp credentials are configured; 502 OTP_SEND_FAILED if the message could not be sent"
       security: []
       requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/OtpRequest" } } } }
       responses: { "200": { description: ok, content: { application/json: { schema: { $ref: "#/components/schemas/OtpChallenge" } } } }, default: { $ref: "#/components/responses/Error" } }
