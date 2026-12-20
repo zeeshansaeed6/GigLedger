@@ -2,17 +2,20 @@ import crypto from 'node:crypto';
 
 // Minimal in-memory stand-in for the Prisma calls used by the routes.
 export const makeFakeDb = () => {
-  const t = { otpChallenge: [], user: [], refreshToken: [], earning: [], expense: [], capture: [], incident: [] };
+  const t = { otpChallenge: [], user: [], device: [], refreshToken: [], earning: [], expense: [], capture: [], incident: [] };
   const cond = (val, v) => {
     if (v === null) return val == null;
     if (v instanceof Date || typeof v !== 'object') return val?.valueOf() === v?.valueOf();
     return (
+      (!('lt' in v) || (val != null && val < v.lt)) && // SQL: null never matches
+      (!('in' in v) || v.in.includes(val)) &&
       (!('gte' in v) || val >= v.gte) &&
       (!('lte' in v) || val <= v.lte) &&
       (!('not' in v) || (v.not === null ? val != null : val !== v.not))
     );
   };
-  const match = (row, where = {}) => Object.entries(where).every(([k, v]) => cond(row[k], v));
+  const match = (row, { OR, ...where } = {}) =>
+    (!OR || OR.some((w) => match(row, w))) && Object.entries(where).every(([k, v]) => cond(row[k], v));
   const pick = (row, select) =>
     row && select ? Object.fromEntries(Object.keys(select).map((k) => [k, row[k]])) : row;
   const sorted = (rows, orderBy = []) =>
@@ -61,8 +64,10 @@ export const makeFakeDb = () => {
   const fake = {
     t,
     db: {
+      $transaction: async (ops) => Promise.all(ops),
       otpChallenge: table('otpChallenge', () => ({ attempts: 0, consumedAt: null })),
       user: table('user', () => ({ language: 'en', poolOptIn: false, deletedAt: null })),
+      device: table('device'),
       refreshToken: table('refreshToken'),
       earning: table('earning', () => ({}), ['userId', 'platform', 'periodType', 'dateFrom', 'dateTo']),
       expense: table('expense'),
