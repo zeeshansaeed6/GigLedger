@@ -1,3 +1,4 @@
+import base64
 import time
 
 from fastapi.testclient import TestClient
@@ -117,7 +118,9 @@ def test_raising_logger_does_not_fail_request(monkeypatch):
     monkeypatch.setattr(logs, "record_extraction_log_sync", _boom)
     client = TestClient(app)
     headers = {"X-Internal-Key": "change-me"}
-    tiny_png = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+    tiny_png = base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+    )
 
     r1 = client.post(
         "/v1/extract/screenshot",

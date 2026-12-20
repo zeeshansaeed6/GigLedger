@@ -16,7 +16,7 @@ class ExtractedEarning(BaseModel):
     dateFrom: date | None = None
     dateTo: date | None = None
     amountInr: float | None = Field(default=None, ge=0, le=500000)
-    trips: int | None = Field(default=None, ge=0, le=1000)
+    trips: int | None = Field(default=None, ge=0, le=5000)
     onlineHours: float | None = Field(default=None, ge=0, le=744)
     incentivesInr: float | None = Field(default=None, ge=0)
     confidence: dict[str, float] = Field(default_factory=dict)

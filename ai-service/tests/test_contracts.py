@@ -1,3 +1,5 @@
+import base64
+
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
@@ -5,19 +7,24 @@ from pydantic import ValidationError
 from app.config import settings
 from app.main import app
 from app.schemas import ExtractedEarning
+from app.services.cache import extraction_cache
 from app.services.rate_limit import rate_limiter
 
 client = TestClient(app)
 
 VALID_HEADERS = {"X-Internal-Key": "change-me"}
-TINY_PNG = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+TINY_PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+)
 
 
 @pytest.fixture(autouse=True)
 def reset_limiter():
     rate_limiter.reset()
+    extraction_cache.clear()
     yield
     rate_limiter.reset()
+    extraction_cache.clear()
 
 
 def test_screenshot_rejects_unsupported_media_type():
@@ -94,7 +101,7 @@ def test_extracted_earning_bounds():
     with pytest.raises(ValidationError):
         ExtractedEarning(amountInr=500001)
     with pytest.raises(ValidationError):
-        ExtractedEarning(trips=1001)
+        ExtractedEarning(trips=5001)
     with pytest.raises(ValidationError):
         ExtractedEarning(onlineHours=745)
 

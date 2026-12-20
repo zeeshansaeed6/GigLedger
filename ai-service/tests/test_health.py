@@ -1,20 +1,27 @@
+import base64
+
 import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.services.cache import extraction_cache
 from app.services.rate_limit import rate_limiter
 
 client = TestClient(app)
 
 VALID_HEADERS = {"X-Internal-Key": "change-me"}
-TINY_PNG = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+TINY_PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+)
 
 
 @pytest.fixture(autouse=True)
 def reset_limiter():
     rate_limiter.reset()
+    extraction_cache.clear()
     yield
     rate_limiter.reset()
+    extraction_cache.clear()
 
 
 def test_health():
