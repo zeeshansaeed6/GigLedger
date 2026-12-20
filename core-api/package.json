@@ -12,6 +12,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest run",
+    "purge": "node --env-file-if-exists=.env src/jobs/purge.js",
     "prisma:migrate": "prisma migrate dev"
   },
   "dependencies": {

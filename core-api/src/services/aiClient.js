@@ -46,6 +46,29 @@ export async function extractScreenshot({ buffer, mimetype }) {
   return parsed.data;
 }
 
+// Same contract as the screenshot draft. The AI service only sees the allow-listed text.
+export async function extractNotification(n) {
+  let raw;
+  if (process.env.USE_STUBS === 'true') {
+    raw = JSON.parse(await readFile(FIXTURE, 'utf8'));
+  } else {
+    const init = {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Internal-Key': process.env.AI_INTERNAL_KEY },
+      body: JSON.stringify(n),
+    };
+    const url = `${process.env.AI_SERVICE_URL}/v1/extract/notification`;
+    const res = await post(url, init)
+      .catch(() => post(url, init))
+      .catch(() => null);
+    if (!res?.ok) throw new AppError('AI_UNAVAILABLE', 502);
+    raw = await res.json().catch(() => null);
+  }
+  const parsed = draftSchema.safeParse(raw);
+  if (!parsed.success) throw new AppError('AI_UNAVAILABLE', 502);
+  return parsed.data;
+}
+
 const appealSchema = z.object({
   subject: z.string(),
   body: z.string(),
