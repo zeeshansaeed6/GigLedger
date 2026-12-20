@@ -9,6 +9,7 @@ from app.config import settings
 from app.errors import ApiError
 from app.schemas import ExtractedEarning, NotificationIn, Platform
 from app.security import require_internal_key
+from app.services.extractor import extract_from_screenshot
 from app.services.logs import schedule_extraction_log
 from app.services.rate_limit import enforce_rate_limit
 
@@ -56,12 +57,9 @@ async def extract_screenshot(
             details={"maxMb": settings.max_image_mb},
         )
 
-    # Phase 1 stub: returns contract fixture; Phase 3 wires Gemini + validators + cache.
-    draft = _stub()
-    if hint_platform is not None and draft.platform is None:
-        draft.platform = hint_platform
+    draft, status = await extract_from_screenshot(data, hint_platform=hint_platform)
     schedule_extraction_log(
-        background_tasks, "screenshot", draft.model, draft.promptVersion, started, "stub"
+        background_tasks, "screenshot", draft.model, draft.promptVersion, started, status
     )
     return draft
 
