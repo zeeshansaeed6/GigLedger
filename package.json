@@ -1,0 +1,15 @@
+{
+  "dependencies": {
+    "@neon/config": "^1.18.1",
+    "@neon/env": "^2.1.30"
+  },
+  "name": "gigledger",
+  "private": true,
+  "scripts": {
+    "build": "npm --prefix core-api run build && tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0",
+    "@types/node": "^24.0.0"
+  }
+}
