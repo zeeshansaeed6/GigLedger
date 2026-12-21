@@ -7,13 +7,15 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "node --watch --env-file-if-exists=.env src/server.js",
+    "dev": "node --watch --env-file-if-exists=../.env.local --env-file-if-exists=.env src/server.js",
     "start": "node src/server.js",
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "purge": "node --env-file-if-exists=.env src/jobs/purge.js",
-    "prisma:migrate": "prisma migrate dev"
+    "purge": "node --env-file-if-exists=../.env.local --env-file-if-exists=.env src/jobs/purge.js",
+    "prisma:migrate": "prisma migrate dev",
+    "build": "prisma generate",
+    "migrate:deploy": "node --env-file-if-exists=../.env.local --env-file-if-exists=.env node_modules/prisma/build/index.js migrate deploy"
   },
   "dependencies": {
     "@prisma/client": "^6.0.0",
