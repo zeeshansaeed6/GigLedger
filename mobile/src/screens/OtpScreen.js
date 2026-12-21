@@ -12,7 +12,7 @@ import { colors } from '../theme';
 export function OtpScreen({ route, navigation }) {
   const { t } = useTranslation();
   const { signIn } = useAuth();
-  const { destination } = route.params;
+  const { channel, destination } = route.params;
   const [challengeId, setChallengeId] = useState(route.params.challengeId);
   const [wait, setWait] = useState(route.params.resendAfterSec ?? 30);
   const [code, setCode] = useState('');
@@ -40,7 +40,7 @@ export function OtpScreen({ route, navigation }) {
   const resend = async () => {
     setError(null);
     try {
-      const r = await requestOtp(destination);
+      const r = await requestOtp(channel, destination);
       setChallengeId(r.challengeId);
       setWait(r.resendAfterSec ?? 30);
       setCode('');
@@ -71,7 +71,7 @@ export function OtpScreen({ route, navigation }) {
         disabled={wait > 0}
         onPress={resend}
       />
-      <Button variant="secondary" label={t('otp.wrongEmail')} onPress={() => navigation.goBack()} />
+      <Button variant="secondary" label={t(channel === 'whatsapp' ? 'otp.wrongNumber' : 'otp.wrongEmail')} onPress={() => navigation.goBack()} />
     </Screen>
   );
 }
