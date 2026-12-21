@@ -17,11 +17,16 @@
     "start": "Get started"
   },
   "login": {
-    "title": "Log in with email",
+    "title": "Log in",
     "label": "Your email address",
     "placeholder": "name@example.com",
     "send": "Send code",
-    "hint": "We will send a 6-digit code to this email."
+    "hint": "We will send a 6-digit code to this email.",
+    "how": "Get your code by",
+    "email": "Email",
+    "whatsapp": "WhatsApp",
+    "phoneLabel": "Your mobile number",
+    "phoneHint": "We will send a 6-digit code to this number on WhatsApp."
   },
   "otp": {
     "title": "Enter the code",
@@ -30,7 +35,8 @@
     "verify": "Log in",
     "resend": "Send a new code",
     "resendIn": "Send a new code in {{seconds}} s",
-    "wrongEmail": "Use a different email"
+    "wrongEmail": "Use a different email",
+    "wrongNumber": "Use a different number"
   },
   "home": {
     "title": "Your earnings",
@@ -53,7 +59,7 @@
     "OTP_RATE_LIMITED": "Too many requests. Please wait a few minutes.",
     "OTP_RESEND_TOO_SOON": "Please wait a little before asking for a new code.",
     "OTP_SEND_FAILED": "We could not send the code. Try again.",
-    "INVALID_DESTINATION": "Please check the email address.",
+    "INVALID_DESTINATION": "Please check the email address or phone number.",
     "VALIDATION_ERROR": "Please check what you typed.",
     "NETWORK_ERROR": "No internet connection. Please try again.",
     "UNKNOWN_ERROR": "Something went wrong. Please try again.",
@@ -63,7 +69,9 @@
     "UNSUPPORTED_MEDIA_TYPE": "Please choose a JPEG or PNG picture.",
     "EMPTY_IMAGE": "The picture was empty. Choose another.",
     "AI_UNAVAILABLE": "We could not write the letter now. You can write it yourself or try again.",
-    "TOO_MANY_EVIDENCE_FILES": "You can add up to 10 screenshots."
+    "TOO_MANY_EVIDENCE_FILES": "You can add up to 10 screenshots.",
+    "INVALID_PHONE": "Enter a 10-digit Indian mobile number.",
+    "CHANNEL_NOT_AVAILABLE": "WhatsApp login is not ready yet. Please use email."
   },
   "capture": {
     "title": "Add earnings",
