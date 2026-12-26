@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { prisma } from '../db.js';
 import { perUser } from '../middleware/rateLimit.js';
 import { requireAuth } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
@@ -19,7 +20,14 @@ const createSchema = z
 
 statements.post('/statements', perUser(20), validate(createSchema), async (req, res) => {
   const { from, to } = req.body;
-  const made = await createStatement({ userId: req.userId, from: toDay(from), to: toDay(to) });
+  const user = await prisma.user.findFirst({
+    where: { id: req.userId, deletedAt: null },
+    select: { name: true, city: true, phoneE164: true },
+  });
+  if (!user) throw new AppError('UNAUTHORIZED', 401);
+  // Only the last 4 phone digits leave core-api; the portal also masks the name.
+  const worker = { name: user.name, city: user.city, phoneLast4: user.phoneE164?.slice(-4) ?? null };
+  const made = await createStatement({ userId: req.userId, from: toDay(from), to: toDay(to), worker });
   res.status(201).json(made);
 });
 

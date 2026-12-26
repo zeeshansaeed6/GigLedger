@@ -67,8 +67,11 @@ paths:
       parameters: [ { name: from, in: query, schema: { type: string, format: date } }, { name: to, in: query, schema: { type: string, format: date } } ]
       responses: { "200": { description: ok, content: { application/json: { schema: { $ref: "#/components/schemas/Summary" } } } } }
   /statements:
-    get: { summary: List statements, responses: { "200": { description: ok } } }
-    post: { summary: Generate a statement via portal, responses: { "201": { description: created } } }
+    get: { summary: "List the caller's statements (newest first, no PDF bytes)", responses: { "200": { description: "{ items: [{ statementId, from, to, verifyCode, pdfSha256, createdAt, revokedAt }] }" } } }
+    post:
+      summary: "Generate a statement via the portal. The worker name, city and last 4 phone digits come from the caller's profile, never from the request"
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [from, to], properties: { from: { type: string, format: date }, to: { type: string, format: date } } } } } }
+      responses: { "201": { description: "{ statementId, verifyCode, pdfSha256 }" } }
   /statements/{id}/pdf:
     get: { summary: Stream the PDF, parameters: [ { name: id, in: path, required: true, schema: { type: string } } ], responses: { "200": { description: PDF, content: { application/pdf: { schema: { type: string, format: binary } } } } } }
   /incidents:

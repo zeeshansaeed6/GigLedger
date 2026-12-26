@@ -20,12 +20,12 @@ async function call(path, init) {
   return res;
 }
 
-export async function createStatement({ userId, from, to }) {
+export async function createStatement({ userId, from, to, worker }) {
   if (stubs()) return JSON.parse(await readFile(FIXTURE, 'utf8'));
   const res = await call('/internal/statements', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ userId, from, to }),
+    body: JSON.stringify({ userId, from, to, worker }),
   });
   return res.json();
 }
