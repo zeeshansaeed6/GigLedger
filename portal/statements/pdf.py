@@ -23,7 +23,7 @@ TEXT_DARK = colors.HexColor("#0F172A")
 TEXT_MUTED = colors.HexColor("#475569")
 
 
-def format_inr(amount: float | int | None) -> str:
+def format_inr(amount: float | None) -> str:
     """Format INR using ASCII 'Rs.' so Helvetica never renders a missing rupee glyph."""
     if amount is None:
         return "N/A"
