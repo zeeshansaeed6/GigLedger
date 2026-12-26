@@ -1,0 +1,21 @@
+{
+  "platform": "zomato",
+  "periodType": "daily",
+  "dateFrom": "2026-12-13",
+  "dateTo": "2026-12-13",
+  "amountInr": "INR 620.50",
+  "trips": 11,
+  "onlineHours": 4.5,
+  "incentivesInr": null,
+  "confidence": {
+    "platform": 0.96,
+    "periodType": 0.94,
+    "dateFrom": 0.95,
+    "dateTo": 0.95,
+    "amountInr": 0.97,
+    "trips": 0.93,
+    "onlineHours": 0.91,
+    "incentivesInr": 0.0
+  },
+  "latencyMs": 420
+}

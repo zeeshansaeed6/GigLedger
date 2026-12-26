@@ -1,0 +1,21 @@
+{
+  "platform": "swiggy",
+  "periodType": "daily",
+  "dateFrom": "2026-12-10",
+  "dateTo": "2026-12-10",
+  "amountInr": "\u20b9 1,180.50",
+  "trips": 21,
+  "onlineHours": "7h 30m",
+  "incentivesInr": 150.0,
+  "confidence": {
+    "platform": 0.96,
+    "periodType": 0.94,
+    "dateFrom": 0.95,
+    "dateTo": 0.95,
+    "amountInr": 0.97,
+    "trips": 0.93,
+    "onlineHours": 0.91,
+    "incentivesInr": 0.9
+  },
+  "latencyMs": 420
+}

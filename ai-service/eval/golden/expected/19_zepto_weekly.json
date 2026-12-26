@@ -1,0 +1,10 @@
+{
+  "platform": "zepto",
+  "periodType": "weekly",
+  "dateFrom": "2026-12-07",
+  "dateTo": "2026-12-13",
+  "amountInr": 7100.0,
+  "trips": 160,
+  "onlineHours": 50.0,
+  "incentivesInr": 800.0
+}

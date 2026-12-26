@@ -1,0 +1,10 @@
+{
+  "platform": "blinkit",
+  "periodType": "daily",
+  "dateFrom": "2026-12-18",
+  "dateTo": "2026-12-18",
+  "amountInr": 1120.0,
+  "trips": 26,
+  "onlineHours": 8.0,
+  "incentivesInr": 200.0
+}

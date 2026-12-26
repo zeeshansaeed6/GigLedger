@@ -1,0 +1,21 @@
+{
+  "platform": "Swiggy Delivery",
+  "periodType": "monthly",
+  "dateFrom": "2026-11-01",
+  "dateTo": "2026-11-30",
+  "amountInr": 29500.0,
+  "trips": 520,
+  "onlineHours": 195.0,
+  "incentivesInr": 2100.0,
+  "confidence": {
+    "platform": 0.96,
+    "periodType": 0.94,
+    "dateFrom": 0.95,
+    "dateTo": 0.95,
+    "amountInr": 0.97,
+    "trips": 0.93,
+    "onlineHours": 0.91,
+    "incentivesInr": 0.9
+  },
+  "latencyMs": 420
+}

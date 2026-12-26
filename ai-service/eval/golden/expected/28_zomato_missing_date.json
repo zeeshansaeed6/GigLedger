@@ -1,0 +1,10 @@
+{
+  "platform": "zomato",
+  "periodType": "daily",
+  "dateFrom": null,
+  "dateTo": null,
+  "amountInr": 670.0,
+  "trips": 11,
+  "onlineHours": 5.0,
+  "incentivesInr": null
+}
