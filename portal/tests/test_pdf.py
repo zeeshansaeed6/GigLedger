@@ -9,7 +9,7 @@ from statements.pdf import DISCLAIMER_TEXT, format_inr, render_statement_pdf
 def _extract_pdf_text(pdf_bytes: bytes) -> str:
     """Decode ReportLab streams (ASCII85 + FlateDecode) and extract literal PDF text."""
     raw_streams: list[bytes] = []
-    for match in re.finditer(rb"stream\r?\n(.*?)\r?\nendstream", pdf_bytes, flags=re.DOTALL):
+    for match in re.finditer(rb"stream\r?\n(.*?)\r?\n?endstream", pdf_bytes, flags=re.DOTALL):
         data = match.group(1).strip()
         try:
             raw_streams.append(zlib.decompress(data))
@@ -17,7 +17,8 @@ def _extract_pdf_text(pdf_bytes: bytes) -> str:
         except zlib.error:
             pass
         try:
-            decoded = base64.a85decode(data, adobe=True)
+            a85_data = data if data.startswith(b"<~") else b"<~" + data
+            decoded = base64.a85decode(a85_data, adobe=True)
             raw_streams.append(zlib.decompress(decoded))
         except (ValueError, zlib.error):
             continue
