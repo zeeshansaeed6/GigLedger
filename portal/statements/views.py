@@ -15,6 +15,9 @@ from statements.models import Statement
 from statements.service import create_statement_for_user
 
 
+MAX_STATEMENTS_LIST = 50
+
+
 def _parse_uuid(value: object, field_name: str) -> uuid.UUID:
     if not isinstance(value, str) or not value.strip():
         raise ApiError("VALIDATION_ERROR", f"{field_name} is required.", status_code=422)
@@ -84,7 +87,11 @@ class StatementListCreateView(APIView):
 
     def get(self, request: Request) -> Response:
         user_id = _parse_uuid(request.query_params.get("userId"), "userId")
-        statements = Statement.objects.filter(user_id=user_id)
+        statements = (
+            Statement.objects.filter(user_id=user_id)
+            .defer("pdf", "snapshot")
+            .order_by("-created_at", "-id")[:MAX_STATEMENTS_LIST]
+        )
         return Response({"items": [_serialize_statement_summary(stmt) for stmt in statements]})
 
 

@@ -3,11 +3,16 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
+from django.db import connection
 from django.test import Client
+from django.test.utils import CaptureQueriesContext
+from django.utils import timezone
 
 from statements.calc import EarningRow, ExpenseRow
 from statements.digest import pdf_digest
 from statements.models import Statement
+from statements.service import MAX_WORKER_FIELD_LENGTH
+from statements.views import MAX_STATEMENTS_LIST
 
 INTERNAL_HEADERS = {"HTTP_X_INTERNAL_KEY": "change-me"}
 
@@ -159,3 +164,92 @@ def test_validation_and_empty_earnings_errors(monkeypatch):
     )
     assert empty.status_code == 422
     assert empty.json()["error"]["code"] == "NO_EARNINGS"
+
+
+@pytest.mark.django_db
+def test_list_statements_defers_heavy_columns_and_caps_at_50():
+    user_id = uuid.uuid4()
+    total_rows = MAX_STATEMENTS_LIST + 5
+    Statement.objects.bulk_create(
+        [
+            Statement(
+                id=uuid.uuid4(),
+                user_id=user_id,
+                date_from=date(2026, 12, 1),
+                date_to=date(2026, 12, 31),
+                snapshot={"entriesCount": idx},
+                pdf=b"%PDF-1.4 stub",
+                pdf_sha256="a" * 64,
+                verify_code=f"CODE{idx:08d}",
+            )
+            for idx in range(total_rows)
+        ]
+    )
+
+    client = Client()
+    with CaptureQueriesContext(connection) as queries:
+        resp = client.get(f"/internal/statements?userId={user_id}", **INTERNAL_HEADERS)
+
+    assert resp.status_code == 200
+    items = resp.json()["items"]
+    assert len(items) == MAX_STATEMENTS_LIST
+    for item in items:
+        assert "pdf" not in item
+        assert "snapshot" not in item
+
+    select_sql = " ".join(q["sql"] for q in queries)
+    assert '"pdf"' not in select_sql
+    assert '"snapshot"' not in select_sql
+
+
+@pytest.mark.django_db
+def test_revoked_statement_shows_revoked_at_and_still_serves_pdf():
+    user_id = uuid.uuid4()
+    revoked_at = timezone.now()
+    stmt = Statement.objects.create(
+        user_id=user_id,
+        date_from=date(2026, 12, 1),
+        date_to=date(2026, 12, 31),
+        snapshot={"entriesCount": 1},
+        pdf=b"%PDF-1.4 original",
+        pdf_sha256=pdf_digest(b"%PDF-1.4 original"),
+        verify_code="REVOKED12345",
+        revoked_at=revoked_at,
+    )
+
+    client = Client()
+    items = client.get(f"/internal/statements?userId={user_id}", **INTERNAL_HEADERS).json()["items"]
+    assert len(items) == 1
+    assert items[0]["revokedAt"] is not None
+
+    pdf_resp = client.get(
+        f"/internal/statements/{stmt.id}/pdf?userId={user_id}",
+        **INTERNAL_HEADERS,
+    )
+    assert pdf_resp.status_code == 200
+    assert pdf_resp.content == b"%PDF-1.4 original"
+
+
+@pytest.mark.django_db
+def test_worker_name_and_city_are_length_bounded(monkeypatch):
+    monkeypatch.setattr("statements.service.fetch_rows_for_user", lambda *_a: _sample_rows())
+    client = Client()
+    user_id = str(uuid.uuid4())
+    long_name = "A" * 150
+    long_city = "H" * 150
+
+    resp = client.post(
+        "/internal/statements",
+        data={
+            "userId": user_id,
+            "from": "2026-12-01",
+            "to": "2026-12-31",
+            "worker": {"name": long_name, "city": long_city},
+        },
+        content_type="application/json",
+        **INTERNAL_HEADERS,
+    )
+    assert resp.status_code == 201
+    stmt = Statement.objects.get(id=resp.json()["statementId"])
+    assert len(stmt.snapshot["worker"]["name"]) <= MAX_WORKER_FIELD_LENGTH
+    assert len(stmt.snapshot["worker"]["city"]) == MAX_WORKER_FIELD_LENGTH

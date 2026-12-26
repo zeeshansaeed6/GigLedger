@@ -19,6 +19,9 @@ from statements.models import EarningsConfirmedView, ExpensesView, Statement
 from statements.pdf import render_statement_pdf
 
 
+MAX_WORKER_FIELD_LENGTH = 100
+
+
 def _sanitize_phone_last4(raw_phone: str | None) -> str | None:
     if not raw_phone:
         return None
@@ -26,6 +29,15 @@ def _sanitize_phone_last4(raw_phone: str | None) -> str | None:
     if len(digits) < 4:
         return None
     return digits[-4:]
+
+
+def _truncate_text(value: object, max_length: int = MAX_WORKER_FIELD_LENGTH) -> str | None:
+    if not isinstance(value, str):
+        return None
+    cleaned = value.strip()
+    if not cleaned:
+        return None
+    return cleaned[:max_length]
 
 
 def build_snapshot(
@@ -38,9 +50,9 @@ def build_snapshot(
     """Assemble the immutable statement snapshot stored alongside the PDF."""
     raw_worker = worker or {}
     worker_block = {
-        "name": mask_worker_name(raw_worker.get("name")),
+        "name": mask_worker_name(_truncate_text(raw_worker.get("name"))),
         "phoneLast4": _sanitize_phone_last4(raw_worker.get("phoneLast4")),
-        "city": (raw_worker.get("city") or "").strip() or None,
+        "city": _truncate_text(raw_worker.get("city")),
     }
     return {
         "statementId": str(statement_id),
