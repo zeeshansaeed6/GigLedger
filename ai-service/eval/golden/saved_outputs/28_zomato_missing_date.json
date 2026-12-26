@@ -1,0 +1,16 @@
+{
+  "platform": "zomato",
+  "periodType": "daily",
+  "dateFrom": null,
+  "dateTo": null,
+  "amountInr": 670.0,
+  "trips": 11,
+  "onlineHours": 5.0,
+  "incentivesInr": null,
+  "confidence": {
+    "platform": 0.93,
+    "dateFrom": 0.0,
+    "amountInr": 0.95
+  },
+  "latencyMs": 420
+}

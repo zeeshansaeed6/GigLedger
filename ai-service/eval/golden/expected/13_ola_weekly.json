@@ -1,0 +1,10 @@
+{
+  "platform": "ola",
+  "periodType": "weekly",
+  "dateFrom": "2026-12-01",
+  "dateTo": "2026-12-07",
+  "amountInr": 8900.0,
+  "trips": 76,
+  "onlineHours": 46.0,
+  "incentivesInr": 700.0
+}

@@ -1,0 +1,10 @@
+{
+  "platform": "uber",
+  "periodType": "monthly",
+  "dateFrom": "2026-11-01",
+  "dateTo": "2026-11-30",
+  "amountInr": 52000.0,
+  "trips": 1250,
+  "onlineHours": 240.0,
+  "incentivesInr": 4000.0
+}

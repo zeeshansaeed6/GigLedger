@@ -1,0 +1,10 @@
+{
+  "platform": "zepto",
+  "periodType": "daily",
+  "dateFrom": "2026-12-20",
+  "dateTo": "2026-12-20",
+  "amountInr": 980.0,
+  "trips": null,
+  "onlineHours": null,
+  "incentivesInr": null
+}

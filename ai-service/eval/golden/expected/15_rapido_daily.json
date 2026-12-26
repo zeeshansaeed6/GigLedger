@@ -1,0 +1,10 @@
+{
+  "platform": "rapido",
+  "periodType": "daily",
+  "dateFrom": "2026-12-16",
+  "dateTo": "2026-12-16",
+  "amountInr": 690.0,
+  "trips": 19,
+  "onlineHours": 6.0,
+  "incentivesInr": 50.0
+}

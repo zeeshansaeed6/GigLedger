@@ -1,0 +1,10 @@
+{
+  "platform": "zomato",
+  "periodType": "monthly",
+  "dateFrom": "2026-10-01",
+  "dateTo": "2026-10-31",
+  "amountInr": 26400.0,
+  "trips": 480,
+  "onlineHours": 180.0,
+  "incentivesInr": 1800.0
+}

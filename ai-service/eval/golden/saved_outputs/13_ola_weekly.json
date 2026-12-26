@@ -1,0 +1,21 @@
+{
+  "platform": "Ola Driver",
+  "periodType": "weekly",
+  "dateFrom": "2026-12-01",
+  "dateTo": "2026-12-07",
+  "amountInr": 8900.0,
+  "trips": 76,
+  "onlineHours": 46.0,
+  "incentivesInr": 700.0,
+  "confidence": {
+    "platform": 0.96,
+    "periodType": 0.94,
+    "dateFrom": 0.95,
+    "dateTo": 0.95,
+    "amountInr": 0.97,
+    "trips": 0.93,
+    "onlineHours": 0.91,
+    "incentivesInr": 0.9
+  },
+  "latencyMs": 420
+}

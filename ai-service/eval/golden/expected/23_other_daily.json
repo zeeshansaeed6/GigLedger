@@ -1,0 +1,10 @@
+{
+  "platform": "other",
+  "periodType": "daily",
+  "dateFrom": "2026-12-18",
+  "dateTo": "2026-12-18",
+  "amountInr": 900.0,
+  "trips": 10,
+  "onlineHours": 6.0,
+  "incentivesInr": null
+}

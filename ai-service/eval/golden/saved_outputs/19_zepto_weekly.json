@@ -1,0 +1,21 @@
+{
+  "platform": "zepto",
+  "periodType": "weekly",
+  "dateFrom": "2026-12-07",
+  "dateTo": "2026-12-13",
+  "amountInr": 7100.0,
+  "trips": 160,
+  "onlineHours": 50.0,
+  "incentivesInr": 800.0,
+  "confidence": {
+    "platform": 0.96,
+    "periodType": 0.94,
+    "dateFrom": 0.95,
+    "dateTo": 0.95,
+    "amountInr": 0.97,
+    "trips": 0.93,
+    "onlineHours": 0.91,
+    "incentivesInr": 0.9
+  },
+  "latencyMs": 420
+}

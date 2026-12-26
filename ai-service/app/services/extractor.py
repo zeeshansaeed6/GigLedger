@@ -55,15 +55,18 @@ def _load_prompt(hint_platform: Platform | None) -> str:
 async def extract_from_screenshot(
     raw_bytes: bytes,
     hint_platform: Platform | None = None,
+    *,
+    use_cache: bool = True,
 ) -> tuple[ExtractedEarning, LogStatus]:
     """Extract an earning draft from a screenshot image in memory."""
     cleaned_bytes, mime_type = await asyncio.to_thread(clean_image, raw_bytes)
 
     digest = hashlib.sha256(raw_bytes).hexdigest()
     cache_key = f"{digest}:{hint_platform or ''}"
-    cached = extraction_cache.get(cache_key)
-    if cached is not None:
-        return cached, "ok"
+    if use_cache:
+        cached = extraction_cache.get(cache_key)
+        if cached is not None:
+            return cached, "ok"
 
     prompt = _load_prompt(hint_platform)
     try:
@@ -79,7 +82,8 @@ async def extract_from_screenshot(
             model=settings.gemini_model,
             prompt_version=PROMPT_VERSION,
         )
-        extraction_cache.set(cache_key, draft)
+        if use_cache:
+            extraction_cache.set(cache_key, draft)
         return draft, "ok"
     except GeminiUnavailableError:
         draft = await asyncio.to_thread(

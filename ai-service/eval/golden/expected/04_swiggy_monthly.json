@@ -1,0 +1,10 @@
+{
+  "platform": "swiggy",
+  "periodType": "monthly",
+  "dateFrom": "2026-11-01",
+  "dateTo": "2026-11-30",
+  "amountInr": 29500.0,
+  "trips": 520,
+  "onlineHours": 195.0,
+  "incentivesInr": 2100.0
+}
