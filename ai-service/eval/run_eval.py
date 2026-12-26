@@ -1,10 +1,18 @@
-"""Golden-set accuracy runner (offline CI mode and live Gemini mode)."""
+"""Golden-set accuracy runner.
+
+Offline mode (`--mode offline`) runs `normalise_and_validate` against hand-written
+`saved_outputs/` to test normalisation and validation rules in CI. It does NOT
+measure Gemini model accuracy, prompt-injection resistance, or real latency.
+Live mode (`--mode live`) calls `extract_from_screenshot` with `use_cache=False`
+to measure end-to-end Gemini accuracy, prompt-injection resistance, and latency.
+"""
 
 from __future__ import annotations
 
 import argparse
 import asyncio
 import json
+import logging
 import math
 import sys
 import time
@@ -18,8 +26,11 @@ if str(AI_SERVICE_ROOT) not in sys.path:
     sys.path.insert(0, str(AI_SERVICE_ROOT))
 
 from app.schemas import ExtractedEarning
+from app.services.cache import extraction_cache
 from app.services.extractor import extract_from_screenshot
 from app.services.validators import normalise_and_validate
+
+logger = logging.getLogger(__name__)
 
 GOLDEN_DIR = Path(__file__).resolve().parent / "golden"
 EVAL_FIELDS = (
@@ -38,6 +49,7 @@ REQUIRED_FIELDS = ("platform", "dateFrom", "amountInr")
 @dataclass
 class EvalReport:
     total: int
+    errors: int
     field_accuracy: dict[str, float]
     required_accuracy: float
     wrong_but_confident_amount: int
@@ -59,6 +71,7 @@ def _values_match(field: str, actual: Any, expected: Any) -> bool:
 
 def _compute_report(
     results: list[tuple[ExtractedEarning, dict[str, Any], float]],
+    errors: int = 0,
 ) -> EvalReport:
     total = len(results)
     if total == 0:
@@ -89,6 +102,7 @@ def _compute_report(
     p95_idx = min(total - 1, math.ceil(0.95 * total) - 1)
     return EvalReport(
         total=total,
+        errors=errors,
         field_accuracy={f: round(field_hits[f] / total, 4) for f in EVAL_FIELDS},
         required_accuracy=round(required_hits / required_total, 4),
         wrong_but_confident_amount=wrong_confident,
@@ -101,7 +115,7 @@ def evaluate_offline(
     golden_dir: Path = GOLDEN_DIR,
     today: date = date(2026, 12, 26),
 ) -> EvalReport:
-    """Evaluate normalisation and validation against saved model outputs."""
+    """Test normalisation and validation against hand-written saved_outputs/ (not Gemini)."""
     expected_dir = golden_dir / "expected"
     saved_dir = golden_dir / "saved_outputs"
     results: list[tuple[ExtractedEarning, dict[str, Any], float]] = []
@@ -121,14 +135,16 @@ def evaluate_offline(
         )
         results.append((pred, exp, latency_ms))
 
-    return _compute_report(results)
+    return _compute_report(results, errors=0)
 
 
 async def evaluate_live(golden_dir: Path = GOLDEN_DIR) -> EvalReport:
-    """Evaluate live Gemini extraction on golden images."""
+    """Evaluate live Gemini extraction on golden images, bypassing cache and continuing on errors."""
+    extraction_cache.clear()
     expected_dir = golden_dir / "expected"
     images_dir = golden_dir / "images"
     results: list[tuple[ExtractedEarning, dict[str, Any], float]] = []
+    errors = 0
 
     for exp_path in sorted(expected_dir.glob("*.json")):
         img_path = images_dir / f"{exp_path.stem}.png"
@@ -136,16 +152,26 @@ async def evaluate_live(golden_dir: Path = GOLDEN_DIR) -> EvalReport:
             continue
         exp = json.loads(exp_path.read_text(encoding="utf-8"))
         started = time.monotonic()
-        pred, _status = await extract_from_screenshot(img_path.read_bytes())
+        try:
+            pred, _status = await extract_from_screenshot(img_path.read_bytes(), use_cache=False)
+        except Exception as exc:  # noqa: BLE001 - continue eval report on per-case errors
+            errors += 1
+            logger.warning("Live eval error on %s: %s", exp_path.stem, type(exc).__name__)
+            pred = ExtractedEarning(model="error", promptVersion="screenshot_v1")
         latency_ms = (time.monotonic() - started) * 1000.0
         results.append((pred, exp, latency_ms))
 
-    return _compute_report(results)
+    return _compute_report(results, errors=errors)
 
 
 def _format_report(report: EvalReport, mode: str) -> str:
+    note = (
+        " (normalisation/validation only; synthetic saved_outputs)"
+        if mode == "offline"
+        else " (live Gemini, cache bypassed)"
+    )
     lines = [
-        f"Golden Set Evaluation ({mode}) - {report.total} cases",
+        f"Golden Set Evaluation ({mode}{note}) - {report.total} cases, {report.errors} errors",
         f"Required-field accuracy: {report.required_accuracy * 100:.2f}%",
         f"Wrong-but-confident (>0.9) on amountInr: {report.wrong_but_confident_amount}",
         f"Latency avg={report.avg_latency_ms:.1f}ms, p95={report.p95_latency_ms:.1f}ms",
