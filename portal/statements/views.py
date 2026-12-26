@@ -14,7 +14,6 @@ from core.permissions import HasInternalKey
 from statements.models import Statement
 from statements.service import create_statement_for_user
 
-
 MAX_STATEMENTS_LIST = 50
 
 

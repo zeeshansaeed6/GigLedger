@@ -18,7 +18,6 @@ from statements.digest import make_verify_code, mask_worker_name, pdf_digest
 from statements.models import EarningsConfirmedView, ExpensesView, Statement
 from statements.pdf import render_statement_pdf
 
-
 MAX_WORKER_FIELD_LENGTH = 100
 
 
