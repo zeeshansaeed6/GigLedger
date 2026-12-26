@@ -49,11 +49,16 @@ test('insights need the pooling opt-in; bad target and missing token fail', asyn
 });
 
 test('create statement uses the JWT user; userId in the body is rejected', async () => {
-  const a = await asUser();
+  const a = await asUser({ name: 'Ravi Kumar', city: 'Pune', phoneE164: '+919812345678' });
   portal.createStatement.mockResolvedValue({ statementId: ID, verifyCode: 'ABC', pdfSha256: '0' });
   const post = (body) => request(app).post('/v1/statements').set(a.h).send(body);
   expect((await post({ from: '2026-12-01', to: '2026-12-31' })).status).toBe(201);
-  expect(portal.createStatement).toHaveBeenCalledWith({ userId: a.id, from: '2026-12-01', to: '2026-12-31' });
+  expect(portal.createStatement).toHaveBeenCalledWith({
+    userId: a.id,
+    from: '2026-12-01',
+    to: '2026-12-31',
+    worker: { name: 'Ravi Kumar', city: 'Pune', phoneLast4: '5678' },
+  });
   expect((await post({ from: '2026-12-01', to: '2026-12-31', userId: 'x' })).status).toBe(422);
   expect((await post({ from: '2026-12-31', to: '2026-12-01' })).status).toBe(422);
   expect((await post({ from: '2020-01-01', to: '2026-12-01' })).status).toBe(422);
@@ -79,4 +84,21 @@ test('list passes the caller id; portal failure is a clean 502', async () => {
   const r = await request(app).get('/v1/statements').set(a.h);
   expect(r.status).toBe(502);
   expect(r.body.error.code).toBe('PORTAL_UNAVAILABLE');
+});
+
+test('statement worker details: only last 4 phone digits go out; missing profile gives nulls', async () => {
+  const a = await asUser({ name: null, city: null, phoneE164: null });
+  portal.createStatement.mockResolvedValue({ statementId: ID, verifyCode: 'ABC', pdfSha256: '0' });
+  const body = { from: '2026-12-01', to: '2026-12-31' };
+  expect((await request(app).post('/v1/statements').set(a.h).send(body)).status).toBe(201);
+  const { worker } = portal.createStatement.mock.calls[0][0];
+  expect(worker).toEqual({ name: null, city: null, phoneLast4: null });
+  expect(JSON.stringify(portal.createStatement.mock.calls)).not.toContain('9812345678');
+});
+
+test('create statement for a deleted account is 401 and never calls the portal', async () => {
+  const a = await asUser({ deletedAt: new Date() });
+  const r = await request(app).post('/v1/statements').set(a.h).send({ from: '2026-12-01', to: '2026-12-31' });
+  expect(r.status).toBe(401);
+  expect(portal.createStatement).not.toHaveBeenCalled();
 });
