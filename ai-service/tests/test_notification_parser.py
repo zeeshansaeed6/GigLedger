@@ -51,7 +51,7 @@ def reset_state():
             "Bonus",
             "Today incentive ₹150 + total Rs 950",
             "swiggy",
-            150.0,
+            950.0,
             None,
         ),
         (
@@ -334,3 +334,89 @@ def test_llm_fallback_when_gemini_unavailable(monkeypatch):
     assert data["amountInr"] is None
     assert data["model"] == "fallback-manual"
     assert "amountInr" in data["needsReview"]
+
+
+def test_word_boundary_prevents_rs_inside_orders_or_hours():
+    from app.schemas import NotificationIn
+
+    r1 = notification_parser.parse_with_rules(
+        NotificationIn(
+            package="in.swiggy.deliveryapp",
+            text="orders 12 worth Rs.500 today",
+            postedAt="2026-12-22T15:00:00Z",
+        )
+    )
+    assert r1 is not None
+    assert r1.amountInr == 500.0
+
+    r2 = notification_parser.parse_with_rules(
+        NotificationIn(
+            package="in.swiggy.deliveryapp",
+            text="Hours 5h, earned ₹ 999999 today",
+            postedAt="2026-12-22T15:00:00Z",
+        )
+    )
+    assert r2 is not None
+    # 999999 exceeds 500000 max so validator nulls it & flags needsReview, never 5
+    assert r2.amountInr is None
+    assert "amountInr" in r2.needsReview
+    assert r2.onlineHours == 5.0
+
+
+def test_total_beats_incentive_and_hours_minutes_parsed():
+    from app.schemas import NotificationIn
+
+    res = notification_parser.parse_with_rules(
+        NotificationIn(
+            package="in.swiggy.deliveryapp",
+            text="Incentive ₹150 added. Total earnings today ₹900, 6 hrs 30 mins",
+            postedAt="2026-12-22T15:00:00Z",
+        )
+    )
+    assert res is not None
+    assert res.amountInr == 900.0
+    assert res.incentivesInr == 150.0
+    assert res.onlineHours == 6.5
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Complete 5 more orders today and earn ₹200 bonus",
+        "Get ₹100 incentive on your next 3 trips",
+        "Penalty of ₹50 deducted",
+        "Cash collected Rs 1,200. Deposit now",
+    ],
+)
+def test_offers_deductions_and_cash_collection_bypass_rules(text):
+    from app.schemas import NotificationIn
+
+    assert (
+        notification_parser.parse_with_rules(
+            NotificationIn(
+                package="in.swiggy.deliveryapp",
+                text=text,
+                postedAt="2026-12-22T15:00:00Z",
+            )
+        )
+        is None
+    )
+
+
+def test_weekly_date_range_sets_date_from_and_date_to():
+    from datetime import date
+
+    from app.schemas import NotificationIn
+
+    res = notification_parser.parse_with_rules(
+        NotificationIn(
+            package="in.swiggy.deliveryapp",
+            text="Weekly payout of ₹4500 for 14/12/2026 - 20/12/2026",
+            postedAt="2026-12-21T10:00:00Z",
+        )
+    )
+    assert res is not None
+    assert res.periodType == "weekly"
+    assert res.amountInr == 4500.0
+    assert res.dateFrom == date(2026, 12, 14)
+    assert res.dateTo == date(2026, 12, 20)

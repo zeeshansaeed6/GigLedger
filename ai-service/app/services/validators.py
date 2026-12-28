@@ -122,7 +122,7 @@ def parse_duration_hours(value: Any) -> float | None:
         return round(float(text), 2)
 
     hm = re.search(
-        r"(\d+)\s*(?:h|hr|hrs|hour|hours)\s*(?:(\d+)\s*(?:m|min|mins|minute|minutes))?", text
+        r"(\d+)\s*(?:hours|hour|hrs|hr|h)\s*(?:(\d+)\s*(?:minutes|minute|mins|min|m))?", text
     )
     if hm:
         hours = int(hm.group(1))

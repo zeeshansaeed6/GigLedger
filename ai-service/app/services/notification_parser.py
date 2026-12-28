@@ -36,7 +36,11 @@ PACKAGE_TO_PLATFORM: dict[str, Platform] = {
 }
 
 _AMOUNT_RE = re.compile(
-    r"(?:₹|rs\.?|inr)\s*([\d,]+(?:\.\d{1,2})?)",
+    r"(?:₹|\b(?:rs\.?|inr))\s*([\d,]+(?:\.\d{1,2})?)",
+    re.IGNORECASE,
+)
+_TOTAL_AMOUNT_RE = re.compile(
+    r"\btotal(?:\s+(?:earnings?|payout))?[^\d₹\n]{0,20}(?:₹|\b(?:rs\.?|inr))\s*([\d,]+(?:\.\d{1,2})?)",
     re.IGNORECASE,
 )
 _TRIPS_RE = re.compile(
@@ -44,7 +48,7 @@ _TRIPS_RE = re.compile(
     re.IGNORECASE,
 )
 _HOURS_RE = re.compile(
-    r"\b(\d{1,2}\s*(?:h|hr|hrs)\s*(?:\d{1,2}\s*(?:m|min|mins))?)\b",
+    r"\b(\d{1,2}\s*(?:hours|hour|hrs|hr|h)\s*(?:\d{1,2}\s*(?:minutes|minute|mins|min|m))?)\b",
     re.IGNORECASE,
 )
 _EXPLICIT_DATE_RE = re.compile(
@@ -55,7 +59,17 @@ _WEEKLY_RE = re.compile(r"(?:\bweekly\b|\bweek\b|साप्ताहिक|వ
 _MONTHLY_RE = re.compile(r"(?:\bmonthly\b|\bmonth\b|मासिक|నెల)", re.IGNORECASE)
 _DAILY_RE = re.compile(r"(?:\bdaily\b|\btoday\b|आज|ఈ\s*రోజు)", re.IGNORECASE)
 _INCENTIVE_RE = re.compile(
-    r"(?:incentive|bonus|surge|बोनस|బోనస్)[^\d₹]*(?:₹|rs\.?|inr)?\s*([\d,]+(?:\.\d{1,2})?)",
+    r"(?:(?:incentive|bonus|surge|बोनस|బోనస్)\s*(?:of\s+)?(?:₹|\b(?:rs\.?|inr))\s*([\d,]+(?:\.\d{1,2})?)"
+    r"|(?:₹|\b(?:rs\.?|inr))\s*([\d,]+(?:\.\d{1,2})?)\s*(?:incentive|bonus|surge|बोनस|బోనస్))",
+    re.IGNORECASE,
+)
+_OFFER_OR_TARGET_RE = re.compile(
+    r"\b(?:complete\s+\d+\s+more|on\s+your\s+next\s+\d+|next\s+\d+\s+(?:trips?|orders?|rides?)"
+    r"|earn\s+up\s+to|chance\s+to\s+earn)\b",
+    re.IGNORECASE,
+)
+_NON_EARNING_RE = re.compile(
+    r"\b(?:penalty|deducted|deduction|fine|cash\s+collected|deposit\s+now|to\s+deposit|cod\s+deposit)\b",
     re.IGNORECASE,
 )
 
@@ -105,24 +119,53 @@ def _parse_posted_at_ist(posted_at: str) -> date | None:
 def _infer_period_and_dates(
     text: str, posted_at: str
 ) -> tuple[str | None, date | None, date | None]:
-    explicit = _EXPLICIT_DATE_RE.search(text)
-    if explicit:
-        parsed_date = parse_date_value(explicit.group(1))
+    explicit_matches = _EXPLICIT_DATE_RE.findall(text)
+    if len(explicit_matches) >= 2:
+        date_from = parse_date_value(explicit_matches[0])
+        date_to = parse_date_value(explicit_matches[1])
+    elif len(explicit_matches) == 1:
+        date_from = parse_date_value(explicit_matches[0])
+        date_to = date_from
     elif _TODAY_RE.search(text):
-        parsed_date = _parse_posted_at_ist(posted_at)
+        date_from = _parse_posted_at_ist(posted_at)
+        date_to = date_from
     else:
-        parsed_date = None
+        date_from = None
+        date_to = None
 
     if _WEEKLY_RE.search(text):
         period = "weekly"
     elif _MONTHLY_RE.search(text):
         period = "monthly"
-    elif _DAILY_RE.search(text) or parsed_date is not None:
+    elif _DAILY_RE.search(text) or (date_from is not None and date_from == date_to):
         period = "daily"
     else:
         period = None
 
-    return period, parsed_date, parsed_date
+    return period, date_from, date_to
+
+
+def _extract_amounts(combined: str) -> tuple[float | None, float | None]:
+    """Return (amount_inr, incentives_inr), or (None, ...) when ambiguous."""
+    inc_match = _INCENTIVE_RE.search(combined)
+    incentive_raw = (inc_match.group(1) or inc_match.group(2)) if inc_match else None
+    incentive_val = parse_inr(incentive_raw) if incentive_raw else None
+
+    total_match = _TOTAL_AMOUNT_RE.search(combined)
+    if total_match:
+        return parse_inr(total_match.group(1)), incentive_val
+
+    all_amounts = [parse_inr(m.group(1)) for m in _AMOUNT_RE.finditer(combined)]
+    all_amounts = [a for a in all_amounts if a is not None]
+    if not all_amounts:
+        return None, incentive_val
+
+    if len(all_amounts) > 1:
+        # Multiple amounts without an explicit "total" label is ambiguous -> let LLM decide.
+        return None, incentive_val
+
+    # Single amount that is purely an incentive/bonus (e.g. "Rs 300 surge bonus credited today")
+    return all_amounts[0], incentive_val
 
 
 def parse_with_rules(body: NotificationIn) -> ExtractedEarning | None:
@@ -135,17 +178,15 @@ def parse_with_rules(body: NotificationIn) -> ExtractedEarning | None:
     if not combined:
         return None
 
-    amt_match = _AMOUNT_RE.search(combined)
-    if not amt_match:
+    if _OFFER_OR_TARGET_RE.search(combined) or _NON_EARNING_RE.search(combined):
         return None
 
-    amount = parse_inr(amt_match.group(1))
+    amount, incentive_val = _extract_amounts(combined)
     if amount is None:
         return None
 
     trips_match = _TRIPS_RE.search(combined)
     hours_match = _HOURS_RE.search(combined)
-    inc_match = _INCENTIVE_RE.search(combined)
     period_type, date_from, date_to = _infer_period_and_dates(combined, body.postedAt)
 
     raw: dict[str, Any] = {
@@ -156,7 +197,7 @@ def parse_with_rules(body: NotificationIn) -> ExtractedEarning | None:
         "amountInr": amount,
         "trips": int(trips_match.group(1)) if trips_match else None,
         "onlineHours": hours_match.group(1) if hours_match else None,
-        "incentivesInr": parse_inr(inc_match.group(1)) if inc_match else None,
+        "incentivesInr": incentive_val,
         "confidence": {
             "platform": 0.95,
             "periodType": 0.95 if period_type else 0.0,
