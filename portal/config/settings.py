@@ -54,6 +54,7 @@ PUBLIC_BASE_URL = os.environ.get("PUBLIC_BASE_URL", "http://localhost:8002").rst
 INTERNAL_KEY = os.environ.get("PORTAL_INTERNAL_KEY", DEFAULT_INTERNAL_KEY)
 JWT_PUBLIC_KEY = _pem_env("JWT_PUBLIC_KEY")
 DB_CONNECT_TIMEOUT_SECONDS = _int_env("DB_CONNECT_TIMEOUT_SECONDS", 10)
+TRUSTED_PROXY_COUNT = max(0, _int_env("TRUSTED_PROXY_COUNT", 0))
 
 if not _IS_TEST_RUN:
     validate_production_secrets(

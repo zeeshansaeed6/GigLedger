@@ -27,7 +27,8 @@ VERIFY_CSP = (
 def _apply_verify_headers(response: HttpResponse) -> HttpResponse:
     response["X-Frame-Options"] = "DENY"
     response["Content-Security-Policy"] = VERIFY_CSP
-    response["Referrer-Policy"] = "no-referrer"
+    # same-origin keeps the Origin header intact on non-JS form POSTs (Django CSRF).
+    response["Referrer-Policy"] = "same-origin"
     response["Cache-Control"] = "no-store"
     return response
 
@@ -44,6 +45,23 @@ def _render_verify_error(
         "verify/error.html",
         {"error_title": title, "error_message": message, "disclaimer": DISCLAIMER_TEXT},
         status=status_code,
+    )
+    return _apply_verify_headers(response)
+
+
+def _render_check_partial(
+    request: HttpRequest,
+    *,
+    label: str,
+    message: str,
+    result_status: str = "error",
+) -> HttpResponse:
+    """Return HTTP 200 partial so HTMX 2 swaps error messages into #check-result."""
+    response = render(
+        request,
+        "verify/_check_result.html",
+        {"check_result": {"status": result_status, "label": label, "message": message}},
+        status=200,
     )
     return _apply_verify_headers(response)
 
@@ -120,30 +138,35 @@ def verify_detail(request: HttpRequest, code: str) -> HttpResponse:
 @require_POST
 def verify_check(request: HttpRequest, code: str) -> HttpResponse:
     """POST /verify/<code>/check — hash uploaded PDF and compare with stored SHA-256."""
+    is_htmx = request.headers.get("HX-Request") == "true"
+
     if is_rate_limited(
         request,
         scope="verify",
         limit=VERIFY_RATE_LIMIT,
         window_seconds=VERIFY_RATE_WINDOW_SECONDS,
     ):
+        message = "Please wait a minute before uploading another file."
+        if is_htmx:
+            return _render_check_partial(request, label="too many requests", message=message)
         return _render_verify_error(
             request,
             title="Too many requests",
-            message="Please wait a minute before uploading another file.",
+            message=message,
             status_code=429,
         )
 
     statement = Statement.objects.defer("pdf").filter(verify_code=code).first()
     if statement is None:
+        message = "No statement matches this verification code."
+        if is_htmx:
+            return _render_check_partial(request, label="not found", message=message)
         return _render_verify_error(
             request,
             title="Statement not found",
-            message="No statement matches this verification code.",
+            message=message,
             status_code=404,
         )
-
-    is_htmx = request.headers.get("HX-Request") == "true"
-    template_name = "verify/_check_result.html" if is_htmx else "verify/detail.html"
 
     if statement.is_revoked:
         result = {
@@ -151,6 +174,7 @@ def verify_check(request: HttpRequest, code: str) -> HttpResponse:
             "label": "not valid",
             "message": "This statement has been withdrawn by the worker.",
         }
+        template_name = "verify/_check_result.html" if is_htmx else "verify/detail.html"
         response = render(
             request,
             template_name,
@@ -160,28 +184,26 @@ def verify_check(request: HttpRequest, code: str) -> HttpResponse:
 
     uploaded = request.FILES.get("file")
     if uploaded is None:
-        result = {
-            "status": "error",
-            "label": "error",
-            "message": "Please choose a PDF file to compare.",
-        }
+        message = "Please choose a PDF file to compare."
+        if is_htmx:
+            return _render_check_partial(request, label="error", message=message)
+        result = {"status": "error", "label": "error", "message": message}
         response = render(
             request,
-            template_name,
+            "verify/detail.html",
             _build_verify_context(statement, check_result=result),
             status=400,
         )
         return _apply_verify_headers(response)
 
     if uploaded.size > MAX_UPLOAD_BYTES:
-        result = {
-            "status": "error",
-            "label": "error",
-            "message": "File is too large. Maximum allowed size is 5 MB.",
-        }
+        message = "File is too large. Maximum allowed size is 5 MB."
+        if is_htmx:
+            return _render_check_partial(request, label="error", message=message)
+        result = {"status": "error", "label": "error", "message": message}
         response = render(
             request,
-            template_name,
+            "verify/detail.html",
             _build_verify_context(statement, check_result=result),
             status=413,
         )
@@ -204,6 +226,7 @@ def verify_check(request: HttpRequest, code: str) -> HttpResponse:
             ),
         }
 
+    template_name = "verify/_check_result.html" if is_htmx else "verify/detail.html"
     response = render(
         request,
         template_name,
