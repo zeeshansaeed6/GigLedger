@@ -17,6 +17,7 @@ from statements.calc import (
 from statements.digest import make_verify_code, mask_worker_name, pdf_digest
 from statements.models import EarningsConfirmedView, ExpensesView, Statement
 from statements.pdf import render_statement_pdf
+from statements.qr import build_verify_url, make_qr_png_bytes
 
 MAX_WORKER_FIELD_LENGTH = 100
 
@@ -129,7 +130,14 @@ def create_statement_for_user(
 
     for _ in range(5):
         verify_code = make_verify_code()
-        pdf_bytes = render_statement_pdf(snapshot, verify_code)
+        verify_url = build_verify_url(verify_code)
+        qr_png_bytes = make_qr_png_bytes(verify_url)
+        pdf_bytes = render_statement_pdf(
+            snapshot,
+            verify_code,
+            verify_url=verify_url,
+            qr_png_bytes=qr_png_bytes,
+        )
         sha256_hex = pdf_digest(pdf_bytes)
         try:
             return Statement.objects.create(

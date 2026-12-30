@@ -138,6 +138,42 @@ paths:
         "401": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
         "429": { $ref: "#/components/responses/Error" }
+  # Portal contract (base http://localhost:8002)
+  /internal/statements/{id}/revoke:
+    post:
+      tags: [internal-portal]
+      summary: Idempotently mark a worker's statement as withdrawn (internal)
+      security: [{ internalKeyAuth: [] }]
+      parameters: [ { name: id, in: path, required: true, schema: { type: string, format: uuid } } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [userId], properties: { userId: { type: string, format: uuid } } } } } }
+      responses:
+        "200": { description: Revoked, content: { application/json: { schema: { type: object, properties: { statementId: { type: string, format: uuid }, revokedAt: { type: string, format: date-time } } } } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /verify/{code}:
+    get:
+      tags: [portal-public]
+      summary: "Public lender verification page (HTML). Shows masked name, city, range, totals, generated time, and valid/withdrawn status. Rate-limited (30/min/IP)."
+      security: []
+      parameters: [ { name: code, in: path, required: true, schema: { type: string } } ]
+      responses:
+        "200": { description: HTML verification page, content: { text/html: { schema: { type: string } } } }
+        "404": { description: Statement not found }
+        "429": { description: Rate limit exceeded }
+  /verify/{code}/check:
+    post:
+      tags: [portal-public]
+      summary: "Compare an uploaded PDF (max 5 MB) against the stored SHA-256 hash. Returns matches, does not match, or not valid (if withdrawn). For HX-Request: true, error states return HTTP 200 HTML partials so HTMX 2 swaps them."
+      security: []
+      parameters: [ { name: code, in: path, required: true, schema: { type: string } } ]
+      requestBody: { required: true, content: { multipart/form-data: { schema: { type: object, required: [file], properties: { file: { type: string, format: binary } } } } } }
+      responses:
+        "200": { description: HTML result page or HTMX partial, content: { text/html: { schema: { type: string } } } }
+        "400": { description: Missing file (non-HTMX) }
+        "404": { description: Statement not found (non-HTMX) }
+        "413": { description: File over 5 MB (non-HTMX) }
+        "429": { description: Rate limit exceeded (non-HTMX) }
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
