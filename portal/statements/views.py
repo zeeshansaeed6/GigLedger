@@ -4,6 +4,7 @@ import uuid
 from datetime import date
 
 from django.http import HttpResponse
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -110,3 +111,31 @@ class StatementPdfView(APIView):
         response["Content-Disposition"] = f'inline; filename="{filename}"'
         response["X-Content-Type-Options"] = "nosniff"
         return response
+
+
+class StatementRevokeView(APIView):
+    """POST /internal/statements/<id>/revoke — idempotently mark a statement withdrawn."""
+
+    permission_classes = (HasInternalKey,)
+
+    def post(self, request: Request, statement_id: uuid.UUID) -> Response:
+        data = request.data if isinstance(request.data, dict) else {}
+        user_id = _parse_uuid(data.get("userId"), "userId")
+        statement = (
+            Statement.objects.defer("pdf", "snapshot")
+            .filter(id=statement_id, user_id=user_id)
+            .first()
+        )
+        if statement is None:
+            raise ApiError("NOT_FOUND", "Statement not found.", status_code=404)
+
+        if statement.revoked_at is None:
+            statement.revoked_at = timezone.now()
+            statement.save(update_fields=["revoked_at"])
+
+        return Response(
+            {
+                "statementId": str(statement.id),
+                "revokedAt": statement.revoked_at.isoformat(),
+            }
+        )
