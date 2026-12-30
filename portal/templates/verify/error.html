@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}{{ error_title }} &middot; GigLedger{% endblock %}
+
+{% block content %}
+  <section class="gl-card">
+    <h1 style="font-size: 1.125rem; margin: 0 0 0.5rem;">{{ error_title }}</h1>
+    <p style="margin: 0; color: #475569;">{{ error_message }}</p>
+  </section>
+{% endblock %}
+
+{% block footer %}
+  <p>{{ disclaimer }}</p>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% if check_result %}
+  <div
+    class="gl-result"
+    role="status"
+    style="
+      padding: 0.875rem 1rem;
+      border-radius: 0.5rem;
+      margin-top: 0.75rem;
+      border: 1px solid
+        {% if check_result.status == 'match' %}#15803d
+        {% elif check_result.status == 'mismatch' or check_result.status == 'revoked' %}#b91c1c
+        {% else %}#b45309{% endif %};
+      background-color:
+        {% if check_result.status == 'match' %}#f0fdf4
+        {% elif check_result.status == 'mismatch' or check_result.status == 'revoked' %}#fef2f2
+        {% else %}#fffbeb{% endif %};
+      color: #0f172a;
+    "
+  >
+    <strong style="display: block; font-size: 1rem;">
+      Result: {{ check_result.label }}
+    </strong>
+    <p style="margin: 0.25rem 0 0;">{{ check_result.message }}</p>
+  </div>
+{% endif %}
