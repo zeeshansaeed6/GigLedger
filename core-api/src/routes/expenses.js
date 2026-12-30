@@ -4,7 +4,7 @@ import { prisma } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { AppError } from '../utils/errors.js';
-import { day, toDay } from '../utils/dates.js';
+import { day, pastDay, toDay } from '../utils/dates.js';
 
 export const expenses = Router();
 expenses.use('/expenses', requireAuth);
@@ -13,7 +13,7 @@ const createSchema = z
   .object({
     category: z.enum(['fuel', 'emi', 'maintenance', 'data', 'other']),
     amountInr: z.number().positive().max(10_000_000),
-    spentOn: day,
+    spentOn: pastDay,
     note: z.string().trim().max(200).nullish(),
   })
   .strict();

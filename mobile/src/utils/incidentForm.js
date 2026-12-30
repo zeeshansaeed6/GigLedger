@@ -1,4 +1,4 @@
-import { toDay } from './dates';
+import { dayError, toDay } from './dates';
 
 export const INCIDENT_TYPES = ['deactivation', 'payout_dispute', 'other'];
 
@@ -8,7 +8,8 @@ export const emptyIncident = (now = new Date()) => ({ platform: '', type: 'deact
 export function incidentToBody(f) {
   const errors = {};
   if (!f.platform) errors.platform = 'required';
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(f.occurredOn) || Number.isNaN(Date.parse(f.occurredOn))) errors.occurredOn = 'date';
+  const badDay = dayError(f.occurredOn);
+  if (badDay) errors.occurredOn = badDay;
   if (f.reasonStated.length > 1000) errors.reasonStated = 'long';
   if (Object.keys(errors).length) return { errors };
   const reason = f.reasonStated.trim();

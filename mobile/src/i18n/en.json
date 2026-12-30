@@ -97,7 +97,8 @@
     "reject": "This is wrong, discard",
     "err": {
       "required": "Please choose one",
-      "date": "Use the format YYYY-MM-DD",
+      "date": "Use a real date as YYYY-MM-DD",
+      "future": "This date is in the future",
       "order": "This date is before the From date",
       "amount": "Enter an amount of 0 or more",
       "whole": "Enter a whole number",
@@ -136,7 +137,8 @@
     "note": "Note (optional)",
     "err": {
       "amount": "Enter an amount more than 0",
-      "date": "Use the format YYYY-MM-DD",
+      "date": "Use a real date as YYYY-MM-DD",
+      "future": "This date is in the future",
       "note": "Keep the note under 200 letters"
     }
   },
@@ -206,7 +208,8 @@
     "markSent": "I have sent it",
     "err": {
       "required": "Please choose one",
-      "date": "Use the format YYYY-MM-DD",
+      "date": "Use a real date as YYYY-MM-DD",
+      "future": "This date is in the future",
       "long": "Keep this under 1000 letters"
     }
   }

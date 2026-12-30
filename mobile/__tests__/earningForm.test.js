@@ -28,6 +28,12 @@ test('reports each bad field', () => {
   expect(formToBody({ ...draftToForm(draft), dateFrom: '2026-12-22', dateTo: '2026-12-01' }).errors).toEqual({ dateTo: 'order' });
 });
 
+test('impossible and future dates are rejected', () => {
+  const at = (day) => formToBody({ ...draftToForm(draft), dateFrom: day, dateTo: day }).errors;
+  expect(at('2026-02-31')).toEqual({ dateFrom: 'date', dateTo: 'date' });
+  expect(at('2099-01-01')).toEqual({ dateFrom: 'future', dateTo: 'future' });
+});
+
 test('amount is required and cannot be negative', () => {
   expect(formToBody({ ...draftToForm(draft), amountInr: '' }).errors.amountInr).toBe('amount');
   expect(formToBody({ ...draftToForm(draft), amountInr: '-5' }).errors.amountInr).toBe('amount');
