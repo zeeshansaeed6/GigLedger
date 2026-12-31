@@ -174,6 +174,56 @@ paths:
         "404": { description: Statement not found (non-HTMX) }
         "413": { description: File over 5 MB (non-HTMX) }
         "429": { description: Rate limit exceeded (non-HTMX) }
+  /m/enter:
+    get:
+      tags: [portal-webview]
+      summary: "Verify short-lived RS256 WebView JWT (aud=portal), create session cookie, and redirect to allow-listed path (/m/statements or /m/insights)."
+      security: []
+      parameters:
+        - { name: t, in: query, required: true, schema: { type: string } }
+        - { name: next, in: query, required: false, schema: { type: string, enum: [/m/statements, /m/insights] } }
+      responses:
+        "302": { description: Session cookie set; redirects to allow-listed path }
+        "403": { description: Expired or invalid token }
+  /m/statements:
+    get:
+      tags: [portal-webview]
+      summary: "Mobile-first HTML statements list scoped strictly to the session worker ID. Also accepts direct ?t=<jwt> links from core-api and redirects without the token."
+      security: []
+      responses:
+        "200": { description: HTML statements page, content: { text/html: { schema: { type: string } } } }
+        "302": { description: Token exchanged; redirects to /m/statements }
+        "403": { description: Missing or expired session/token }
+  /m/statements/{id}/pdf:
+    get:
+      tags: [portal-webview]
+      summary: Stream the signed-in worker's statement PDF (session-scoped ownership check).
+      security: []
+      parameters: [ { name: id, in: path, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        "200": { description: PDF bytes, content: { application/pdf: { schema: { type: string, format: binary } } } }
+        "403": { description: Missing or expired session }
+        "404": { description: Statement not found }
+  /m/statements/{id}/revoke:
+    post:
+      tags: [portal-webview]
+      summary: Idempotently withdraw the signed-in worker's statement (returns HTML card partial for HTMX, else 302).
+      security: []
+      parameters: [ { name: id, in: path, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        "200": { description: Updated HTMX statement card partial }
+        "302": { description: Redirects to /m/statements }
+        "403": { description: Missing or expired session }
+        "404": { description: Statement not found }
+  /m/insights:
+    get:
+      tags: [portal-webview]
+      summary: "Mobile-first HTML pooled insights page (session-scoped; accepts direct ?t=<jwt> links)."
+      security: []
+      responses:
+        "200": { description: HTML insights page, content: { text/html: { schema: { type: string } } } }
+        "302": { description: Token exchanged; redirects to /m/insights }
+        "403": { description: Missing or expired session/token }
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }

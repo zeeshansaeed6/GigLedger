@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Confirm Withdrawal &middot; GigLedger{% endblock %}
+
+{% block header %}
+  <p class="gl-brand">GigLedger &middot; Withdraw</p>
+{% endblock %}
+
+{% block content %}
+  <section class="gl-card">
+    <h1 style="font-size: 1.125rem; margin: 0 0 0.5rem;">Withdraw this statement?</h1>
+    <p style="margin: 0 0 0.75rem; color: #475569;">
+      <strong>{{ stmt.date_from }} to {{ stmt.date_to }}</strong>
+      (code <code style="font-family: monospace;">{{ stmt.verify_code }}</code>)
+    </p>
+    <p style="margin: 0 0 1rem; color: #7f1d1d;">
+      This cannot be undone. Anyone who checks this statement will see:
+      "This statement has been withdrawn by the worker."
+    </p>
+
+    <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+      <form method="post" action="{% url 'webview-statement-revoke' stmt.id %}">
+        {% csrf_token %}
+        <button
+          type="submit"
+          class="gl-btn"
+          style="background-color: #b91c1c; color: #ffffff;"
+        >
+          Yes, withdraw statement
+        </button>
+      </form>
+      <a
+        class="gl-btn"
+        style="background-color: #ffffff; color: #0d4f56; border: 1px solid #0d4f56;"
+        href="{% url 'webview-statements' %}"
+      >
+        Cancel
+      </a>
+    </div>
+  </section>
+{% endblock %}
