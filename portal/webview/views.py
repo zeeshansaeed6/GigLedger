@@ -5,7 +5,7 @@ import uuid
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_http_methods
 
 from statements.models import Statement
 from webview.auth import require_webview_session
@@ -58,10 +58,10 @@ def statement_pdf_download(request: HttpRequest, statement_id: uuid.UUID) -> Htt
     return response
 
 
-@require_POST
+@require_http_methods(["GET", "POST"])
 @require_webview_session
 def statement_revoke(request: HttpRequest, statement_id: uuid.UUID) -> HttpResponse:
-    """POST /m/statements/<id>/revoke — idempotently withdraw own statement."""
+    """GET shows confirmation page; POST idempotently withdraws own statement."""
     user_id: uuid.UUID = request.webview_uid  # type: ignore[attr-defined]
     statement = (
         Statement.objects.defer("pdf", "snapshot")
@@ -70,6 +70,13 @@ def statement_revoke(request: HttpRequest, statement_id: uuid.UUID) -> HttpRespo
     )
     if statement is None:
         raise Http404("Statement not found.")
+
+    if request.method == "GET":
+        return render(
+            request,
+            "m/revoke_confirm.html",
+            {"stmt": _statement_item(statement)},
+        )
 
     if statement.revoked_at is None:
         statement.revoked_at = timezone.now()

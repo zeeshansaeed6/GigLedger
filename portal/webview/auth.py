@@ -8,6 +8,7 @@ import jwt
 from django.conf import settings
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
+from django.views.csrf import csrf_failure as default_csrf_failure
 
 ALLOWED_NEXT = frozenset({"/m/statements", "/m/insights"})
 SESSION_UID_KEY = "uid"
@@ -38,8 +39,19 @@ def render_forbidden(
     request: HttpRequest,
     message: str = "Link expired. Open it again from the app.",
 ) -> HttpResponse:
+    """Render expired-link notice (HTTP 200 partial for HTMX 2 so it swaps cleanly)."""
+    if request.headers.get("HX-Request") == "true":
+        response = render(request, "m/_forbidden_partial.html", {"message": message}, status=200)
+        return apply_webview_headers(response)
     response = render(request, "m/forbidden.html", {"message": message}, status=403)
     return apply_webview_headers(response)
+
+
+def csrf_failure(request: HttpRequest, reason: str = "") -> HttpResponse:
+    """Show the friendly expired-link message when a WebView session/CSRF cookie expires."""
+    if request.path.startswith("/m/"):
+        return render_forbidden(request)
+    return default_csrf_failure(request, reason=reason)
 
 
 def verify_webview_token(token: str) -> uuid.UUID:

@@ -6,11 +6,12 @@ import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from django.db import connection
-from django.test import Client
+from django.test import Client, RequestFactory
 from django.test.utils import CaptureQueriesContext
 
 from statements.digest import pdf_digest
 from statements.models import Statement
+from webview.auth import csrf_failure
 
 
 @pytest.fixture(scope="module")
@@ -215,7 +216,7 @@ def test_session_isolation_ignores_url_user_id_and_blocks_cross_user_actions(
 
 
 @pytest.mark.django_db
-def test_webview_revoke_htmx_and_empty_state(rsa_keypair, settings):
+def test_webview_revoke_confirmation_htmx_and_empty_state(rsa_keypair, settings):
     priv, pub = rsa_keypair
     settings.JWT_PUBLIC_KEY = pub
     user_id = uuid.uuid4()
@@ -227,11 +228,67 @@ def test_webview_revoke_htmx_and_empty_state(rsa_keypair, settings):
     assert "no statements yet" in empty.content.decode().lower()
 
     stmt = _make_statement(user_id, "REVOKEWV1234")
+    list_html = client.get("/m/statements").content.decode()
+    assert f'href="/m/statements/{stmt.id}/revoke"' in list_html
+    assert "<form" not in list_html
+
+    # GET confirmation page does NOT mutate state
+    confirm = client.get(f"/m/statements/{stmt.id}/revoke")
+    assert confirm.status_code == 200
+    confirm_html = confirm.content.decode()
+    assert "withdraw this statement?" in confirm_html.lower()
+    assert "yes, withdraw statement" in confirm_html.lower()
+    stmt.refresh_from_db()
+    assert stmt.is_revoked is False
+
+    # Non-JS POST withdraws and redirects back to /m/statements
+    done = client.post(f"/m/statements/{stmt.id}/revoke")
+    assert done.status_code == 302
+    assert done["Location"] == "/m/statements"
+    stmt.refresh_from_db()
+    assert stmt.is_revoked is True
+
+    # HTMX POST returns updated card partial
     htmx = client.post(f"/m/statements/{stmt.id}/revoke", HTTP_HX_REQUEST="true")
     assert htmx.status_code == 200
     html = htmx.content.decode()
     assert "withdrawn" in html.lower()
     assert "<html" not in html.lower()
 
-    stmt.refresh_from_db()
-    assert stmt.is_revoked is True
+
+@pytest.mark.django_db
+def test_webview_expired_session_and_csrf_failure_show_friendly_message(rsa_keypair, settings):
+    priv, pub = rsa_keypair
+    settings.JWT_PUBLIC_KEY = pub
+    owner = uuid.uuid4()
+    other = uuid.uuid4()
+    stmt = _make_statement(owner, "EXPIRED12345")
+
+    # Cross-user GET confirmation page is blocked with 404
+    other_client = Client()
+    other_client.get(f"/m/enter?t={_sign_token(priv, other)}")
+    assert other_client.get(f"/m/statements/{stmt.id}/revoke").status_code == 404
+
+    # Expired/missing session (non-HTMX returns 403, HTMX returns swappable 200 partial)
+    anon = Client()
+    resp = anon.post(f"/m/statements/{stmt.id}/revoke")
+    assert resp.status_code == 403
+    assert "Link expired. Open it again from the app." in resp.content.decode()
+
+    htmx_resp = anon.post(f"/m/statements/{stmt.id}/revoke", HTTP_HX_REQUEST="true")
+    assert htmx_resp.status_code == 200
+    assert "Link expired. Open it again from the app." in htmx_resp.content.decode()
+    assert "<html" not in htmx_resp.content.decode().lower()
+
+    # CSRF failure on /m/* shows the same friendly message
+    rf = RequestFactory()
+    csrf_req = rf.post(f"/m/statements/{stmt.id}/revoke")
+    csrf_resp = csrf_failure(csrf_req, reason="CSRF cookie not set.")
+    assert csrf_resp.status_code == 403
+    assert "Link expired. Open it again from the app." in csrf_resp.content.decode()
+
+    csrf_htmx_req = rf.post(f"/m/statements/{stmt.id}/revoke", HTTP_HX_REQUEST="true")
+    csrf_htmx_resp = csrf_failure(csrf_htmx_req, reason="CSRF cookie not set.")
+    assert csrf_htmx_resp.status_code == 200
+    assert "Link expired. Open it again from the app." in csrf_htmx_resp.content.decode()
+    assert "<html" not in csrf_htmx_resp.content.decode().lower()

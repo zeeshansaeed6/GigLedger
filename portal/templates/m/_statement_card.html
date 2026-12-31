@@ -22,22 +22,13 @@
       Open verify page
     </a>
     {% if not stmt.is_revoked %}
-      <form
-        method="post"
-        action="{% url 'webview-statement-revoke' stmt.id %}"
-        hx-post="{% url 'webview-statement-revoke' stmt.id %}"
-        hx-target="#stmt-{{ stmt.id }}"
-        hx-swap="outerHTML"
+      <a
+        class="gl-btn"
+        style="background-color: #ffffff; color: #b91c1c; border: 1px solid #b91c1c;"
+        href="{% url 'webview-statement-revoke' stmt.id %}"
       >
-        {% csrf_token %}
-        <button
-          type="submit"
-          class="gl-btn"
-          style="background-color: #ffffff; color: #b91c1c; border: 1px solid #b91c1c;"
-        >
-          Withdraw statement
-        </button>
-      </form>
+        Withdraw statement
+      </a>
     {% endif %}
   </div>
 </article>
