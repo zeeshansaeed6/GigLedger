@@ -111,7 +111,7 @@ def insights_page(request: HttpRequest) -> HttpResponse:
     ]
 
     selected_platform = request.GET.get("platform", "").strip().lower()
-    selected_area = request.GET.get("area", "").strip()
+    selected_area = request.GET.get("area", "").strip().lower()
     selected_month = request.GET.get("month", "").strip()
 
     filtered = base_qs

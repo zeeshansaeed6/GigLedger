@@ -10,7 +10,7 @@ from django.test import Client
 
 from insights.jobs import recompute_pool_stats
 from insights.models import PoolStat
-from insights.queries import compute_pool_buckets
+from insights.queries import POSTGRES_POOL_QUERY, compute_pool_buckets
 
 INTERNAL_HEADERS = {"HTTP_X_INTERNAL_KEY": "change-me"}
 
@@ -19,7 +19,7 @@ def _make_rows(
     count: int,
     *,
     platform: str = "swiggy",
-    area_code: str = "HYD-MADHAPUR",
+    area_code: str = "hyd-madhapur",
     day: date = date(2026, 12, 10),
     hourly_rates: list[int] | None = None,
 ) -> list[dict[str, object]]:
@@ -85,12 +85,67 @@ def test_nine_contributors_returns_no_row_and_ten_returns_one(monkeypatch):
     assert items == [
         {
             "platform": "swiggy",
-            "area": "HYD-MADHAPUR",
+            "area": "hyd-madhapur",
             "month": "2026-12",
             "medianHourlyInr": 150.0,
             "contributors": 10,
         }
     ]
+
+
+def test_single_worker_many_entries_cannot_dominate_median():
+    rows = _make_rows(9, hourly_rates=[100, 101, 102, 103, 104, 105, 106, 107, 108])
+    tenth_worker = uuid.uuid4()
+    for day_offset in range(28):
+        rows.append(
+            {
+                "user_id": tenth_worker,
+                "platform": "swiggy",
+                "area_code": "hyd-madhapur",
+                "date_from": date(2026, 12, (day_offset % 28) + 1),
+                "amount_inr": Decimal(777 * 2),
+                "online_hours": Decimal(2),
+            }
+        )
+
+    buckets, skipped = compute_pool_buckets(rows)
+    assert skipped == 0
+    assert len(buckets) == 1
+    assert buckets[0].contributors == 10
+    # Per-worker medians: 100..108 and 777 -> median is (104 + 105) / 2 = 104.50, never 777.
+    assert buckets[0].median_hourly_inr == Decimal("104.50")
+
+
+def test_area_and_platform_casing_and_whitespace_merge_properly():
+    # 6 in "Madhapur" + 6 in " madhapur " = 12 distinct workers -> 1 bucket (not hidden).
+    area_rows = [
+        *_make_rows(6, platform="zomato", area_code="Madhapur", hourly_rates=[120] * 6),
+        *_make_rows(6, platform="zomato", area_code=" madhapur ", hourly_rates=[140] * 6),
+    ]
+    # 10 on "swiggy" (Rs. 100) + 12 on " Swiggy " (Rs. 300) = 22 workers -> 1 merged bucket.
+    platform_rows = [
+        *_make_rows(10, platform="swiggy", area_code="hyd-a", hourly_rates=[100] * 10),
+        *_make_rows(12, platform=" Swiggy ", area_code=" HYD-A ", hourly_rates=[300] * 12),
+    ]
+
+    buckets, skipped = compute_pool_buckets([*area_rows, *platform_rows])
+    assert skipped == 0
+    assert len(buckets) == 2
+
+    by_key = {(b.platform, b.area_code): b for b in buckets}
+    assert by_key[("zomato", "madhapur")].contributors == 12
+    assert by_key[("zomato", "madhapur")].median_hourly_inr == Decimal("130.00")
+    assert by_key[("swiggy", "hyd-a")].contributors == 22
+    assert by_key[("swiggy", "hyd-a")].median_hourly_inr == Decimal("300.00")
+
+
+def test_postgres_query_uses_two_stage_median_and_normalized_grouping():
+    sql = POSTGRES_POOL_QUERY.lower()
+    assert "with per_worker as" in sql
+    assert "lower(btrim(platform))" in sql
+    assert "lower(btrim(area_code))" in sql
+    assert sql.count("percentile_cont(0.5)") == 2
+    assert "order by worker_median" in sql
 
 
 def test_compute_pool_buckets_counts_distinct_workers_and_bounds():
@@ -99,7 +154,7 @@ def test_compute_pool_buckets_counts_distinct_workers_and_bounds():
         {
             "user_id": same_worker,
             "platform": "zomato",
-            "area_code": "HYD-GACHIBOWLI",
+            "area_code": "hyd-gachibowli",
             "date_from": date(2026, 12, 1),
             "amount_inr": Decimal(600),
             "online_hours": Decimal(4),
@@ -111,7 +166,7 @@ def test_compute_pool_buckets_counts_distinct_workers_and_bounds():
         {
             "user_id": uuid.uuid4(),
             "platform": "swiggy",
-            "area_code": "HYD-MADHAPUR",
+            "area_code": "hyd-madhapur",
             "date_from": date(2026, 12, 1),
             "amount_inr": Decimal(50),
             "online_hours": Decimal(5),
@@ -120,7 +175,7 @@ def test_compute_pool_buckets_counts_distinct_workers_and_bounds():
         {
             "user_id": uuid.uuid4(),
             "platform": "swiggy",
-            "area_code": "HYD-MADHAPUR",
+            "area_code": "hyd-madhapur",
             "date_from": date(2026, 12, 1),
             "amount_inr": Decimal(15000),
             "online_hours": Decimal(5),
@@ -129,7 +184,7 @@ def test_compute_pool_buckets_counts_distinct_workers_and_bounds():
         {
             "user_id": uuid.uuid4(),
             "platform": "swiggy",
-            "area_code": "HYD-MADHAPUR",
+            "area_code": "hyd-madhapur",
             "date_from": date(2026, 12, 1),
             "amount_inr": Decimal(500),
             "online_hours": Decimal(0),
@@ -179,11 +234,12 @@ def test_internal_insights_auth_filters_and_validation(monkeypatch):
     assert job_resp.json() == {"rowsWritten": 3, "bucketsSkipped": 0}
 
     filtered = client.get(
-        "/internal/insights?platform=SWIGGY&area=HYD-A",
+        "/internal/insights?platform=SWIGGY&area=%20HYD-A%20",
         **INTERNAL_HEADERS,
     ).json()
     assert len(filtered) == 1
     assert filtered[0]["platform"] == "swiggy"
+    assert filtered[0]["area"] == "hyd-a"
     assert set(filtered[0].keys()) == {
         "platform",
         "area",
@@ -209,14 +265,14 @@ def test_webview_insights_page_and_htmx_filters(webview_client):
 
     PoolStat.objects.create(
         platform="swiggy",
-        area_code="HYD-MADHAPUR",
+        area_code="hyd-madhapur",
         month=date(2026, 12, 1),
         median_hourly_inr=Decimal("165.50"),
         contributors=12,
     )
     PoolStat.objects.create(
         platform="zomato",
-        area_code="HYD-GACHIBOWLI",
+        area_code="hyd-gachibowli",
         month=date(2026, 11, 1),
         median_hourly_inr=Decimal("140.00"),
         contributors=15,
@@ -232,7 +288,7 @@ def test_webview_insights_page_and_htmx_filters(webview_client):
     assert "verified income" not in html.lower()
 
     htmx = webview_client.get(
-        "/m/insights?platform=swiggy&month=2026-12",
+        "/m/insights?platform=SWIGGY&area=%20Hyd-Madhapur%20&month=2026-12",
         HTTP_HX_REQUEST="true",
     )
     assert htmx.status_code == 200

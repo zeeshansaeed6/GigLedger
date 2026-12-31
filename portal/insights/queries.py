@@ -18,21 +18,39 @@ MIN_HOURLY_INR = Decimal(20)
 MAX_HOURLY_INR = Decimal(2000)
 TWO_PLACES = Decimal("0.01")
 
+# Two-stage median: compute each worker's median first, then the median across workers,
+# so one worker with many entries cannot expose their exact pay as the bucket median.
 POSTGRES_POOL_QUERY = """
+WITH per_worker AS (
+    SELECT
+        lower(btrim(platform)) AS platform,
+        lower(btrim(area_code)) AS area_code,
+        date_trunc('month', date_from)::date AS month,
+        user_id,
+        percentile_cont(0.5) WITHIN GROUP (ORDER BY amount_inr / online_hours) AS worker_median
+    FROM public.v_pool_contributors
+    WHERE
+        area_code IS NOT NULL
+        AND btrim(area_code) <> ''
+        AND platform IS NOT NULL
+        AND btrim(platform) <> ''
+        AND online_hours IS NOT NULL
+        AND online_hours > 0
+        AND (amount_inr / online_hours) BETWEEN %s AND %s
+    GROUP BY
+        lower(btrim(platform)),
+        lower(btrim(area_code)),
+        date_trunc('month', date_from),
+        user_id
+)
 SELECT
     platform,
     area_code,
-    date_trunc('month', date_from)::date AS month,
-    percentile_cont(0.5) WITHIN GROUP (ORDER BY amount_inr / online_hours) AS median_hourly_inr,
-    COUNT(DISTINCT user_id) AS contributors
-FROM public.v_pool_contributors
-WHERE
-    area_code IS NOT NULL
-    AND btrim(area_code) <> ''
-    AND online_hours IS NOT NULL
-    AND online_hours > 0
-    AND (amount_inr / online_hours) BETWEEN %s AND %s
-GROUP BY platform, area_code, date_trunc('month', date_from)
+    month,
+    percentile_cont(0.5) WITHIN GROUP (ORDER BY worker_median) AS median_hourly_inr,
+    COUNT(*) AS contributors
+FROM per_worker
+GROUP BY platform, area_code, month
 """
 
 
@@ -52,18 +70,21 @@ def _round_money(value: Decimal | float) -> Decimal:
 def compute_pool_buckets(rows: Iterable[dict[str, Any]]) -> tuple[list[PoolBucket], int]:
     """Aggregate raw contributor rows into qualifying (>= 10 distinct workers) buckets.
 
-    Returns (qualifying_buckets, buckets_skipped). Rows with missing area_code, non-positive
-    hours, or hourly pay outside [MIN_HOURLY_INR, MAX_HOURLY_INR] are ignored.
+    Normalizes platform and area_code with strip().lower() and computes a two-stage median
+    (each worker's median first, then median across workers). Rows with missing area_code,
+    missing platform, non-positive hours, or hourly pay outside [MIN_HOURLY_INR, MAX_HOURLY_INR]
+    are ignored.
     """
-    rates_by_bucket: dict[tuple[str, str, date], list[Decimal]] = defaultdict(list)
-    users_by_bucket: dict[tuple[str, str, date], set[str]] = defaultdict(set)
+    rates_by_worker: dict[tuple[str, str, date], dict[str, list[Decimal]]] = defaultdict(
+        lambda: defaultdict(list)
+    )
 
     for row in rows:
-        area_code = (row.get("area_code") or "").strip()
+        area_code = (row.get("area_code") or "").strip().lower()
+        platform = (row.get("platform") or "").strip().lower()
         online_hours = row.get("online_hours")
         amount_inr = row.get("amount_inr")
         date_from = row.get("date_from")
-        platform = (row.get("platform") or "").strip().lower()
         user_id = row.get("user_id")
 
         if not area_code or not platform or not date_from or user_id is None:
@@ -81,13 +102,13 @@ def compute_pool_buckets(rows: Iterable[dict[str, Any]]) -> tuple[list[PoolBucke
 
         month = date(date_from.year, date_from.month, 1)
         key = (platform, area_code, month)
-        rates_by_bucket[key].append(hourly)
-        users_by_bucket[key].add(str(user_id))
+        rates_by_worker[key][str(user_id)].append(hourly)
 
     qualifying: list[PoolBucket] = []
     skipped = 0
-    for key, rates in sorted(rates_by_bucket.items()):
-        contributors = len(users_by_bucket[key])
+    for key, workers in sorted(rates_by_worker.items()):
+        worker_medians = [Decimal(str(median(rates))) for rates in workers.values()]
+        contributors = len(worker_medians)
         if contributors < MIN_CONTRIBUTORS:
             skipped += 1
             continue
@@ -97,7 +118,7 @@ def compute_pool_buckets(rows: Iterable[dict[str, Any]]) -> tuple[list[PoolBucke
                 platform=platform,
                 area_code=area_code,
                 month=month,
-                median_hourly_inr=_round_money(median(rates)),
+                median_hourly_inr=_round_money(median(worker_medians)),
                 contributors=contributors,
             )
         )
@@ -119,7 +140,7 @@ def _fetch_buckets_postgres() -> tuple[list[PoolBucket], int]:
         qualifying.append(
             PoolBucket(
                 platform=str(platform).strip().lower(),
-                area_code=str(area_code).strip(),
+                area_code=str(area_code).strip().lower(),
                 month=month,
                 median_hourly_inr=_round_money(median_hourly),
                 contributors=count,

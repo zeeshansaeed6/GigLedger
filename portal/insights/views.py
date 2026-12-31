@@ -49,7 +49,7 @@ def query_pool_stats(
     if platform:
         qs = qs.filter(platform=platform.strip().lower())
     if area:
-        qs = qs.filter(area_code=area.strip())
+        qs = qs.filter(area_code=area.strip().lower())
 
     latest = qs.order_by("-month").values_list("month", flat=True).first()
     if latest is not None:
