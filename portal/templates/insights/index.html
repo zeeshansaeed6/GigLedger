@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Peer Insights &middot; GigLedger{% endblock %}
+
+{% block header %}
+  <p class="gl-brand">GigLedger &middot; Insights</p>
+{% endblock %}
+
+{% block content %}
+  <section class="gl-card">
+    <h1 style="font-size: 1.125rem; margin: 0 0 0.25rem;">Pooled peer insights</h1>
+    <p style="margin: 0; font-size: 0.9375rem; color: #475569;">
+      Figures are median hourly earnings from opted-in workers. A group is shown only when
+      {{ min_contributors }} or more different workers contributed.
+    </p>
+  </section>
+
+  <section class="gl-card">
+    <form
+      method="get"
+      action="{% url 'webview-insights' %}"
+      hx-get="{% url 'webview-insights' %}"
+      hx-target="#insights-results"
+      hx-swap="outerHTML"
+      style="display: flex; flex-direction: column; gap: 0.75rem;"
+    >
+      <div>
+        <label for="platform-filter" style="display: block; font-weight: 600; margin-bottom: 0.25rem;">
+          Platform
+        </label>
+        <select
+          id="platform-filter"
+          name="platform"
+          style="width: 100%; min-height: 44px; padding: 0.5rem; font-size: 1rem;"
+        >
+          <option value="">All platforms</option>
+          {% for platform in available_platforms %}
+            <option value="{{ platform }}" {% if selected_platform == platform %}selected{% endif %}>
+              {{ platform|title }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label for="area-filter" style="display: block; font-weight: 600; margin-bottom: 0.25rem;">
+          Area
+        </label>
+        <select
+          id="area-filter"
+          name="area"
+          style="width: 100%; min-height: 44px; padding: 0.5rem; font-size: 1rem;"
+        >
+          <option value="">All areas</option>
+          {% for area in available_areas %}
+            <option value="{{ area }}" {% if selected_area == area %}selected{% endif %}>
+              {{ area }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label for="month-filter" style="display: block; font-weight: 600; margin-bottom: 0.25rem;">
+          Month
+        </label>
+        <select
+          id="month-filter"
+          name="month"
+          style="width: 100%; min-height: 44px; padding: 0.5rem; font-size: 1rem;"
+        >
+          <option value="">All months</option>
+          {% for month in available_months %}
+            <option value="{{ month }}" {% if selected_month == month %}selected{% endif %}>
+              {{ month }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <button type="submit" class="gl-btn">Apply filters</button>
+    </form>
+  </section>
+
+  {% include "insights/_results.html" %}
+{% endblock %}

@@ -1,0 +1,45 @@
+<div id="insights-results" style="display: flex; flex-direction: column; gap: 0.75rem;">
+  {% if items %}
+    {% for item in items %}
+      <article class="gl-card">
+        <div style="display: flex; justify-content: space-between; gap: 0.5rem;">
+          <strong style="font-size: 1rem;">{{ item.platform }}</strong>
+          <strong style="font-size: 1rem; color: #0d4f56;">
+            {{ item.median_display }} / hr
+          </strong>
+        </div>
+        <div
+          aria-hidden="true"
+          style="
+            margin: 0.5rem 0;
+            height: 0.625rem;
+            width: 100%;
+            border-radius: 9999px;
+            background-color: #e2e8f0;
+            overflow: hidden;
+          "
+        >
+          <div
+            style="
+              height: 100%;
+              width: {{ item.bar_pct }}%;
+              border-radius: 9999px;
+              background-color: #0d4f56;
+            "
+          ></div>
+        </div>
+        <p style="margin: 0; font-size: 0.875rem; color: #475569;">
+          {{ item.area }} &middot; {{ item.month }} &middot;
+          {{ item.contributors }} opted-in workers
+        </p>
+      </article>
+    {% endfor %}
+  {% else %}
+    <section class="gl-card">
+      <p style="margin: 0; color: #475569;">
+        No peer insights match these filters yet. A group is shown only when at least
+        {{ min_contributors }} different opted-in workers contribute.
+      </p>
+    </section>
+  {% endif %}
+</div>

@@ -151,6 +151,48 @@ paths:
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
+  /internal/jobs/pool-stats:
+    post:
+      tags: [internal-portal]
+      summary: Recompute pooled pay medians (min 10 distinct opted-in workers; deletes stale buckets). Called nightly by GitHub Actions.
+      security: [{ internalKeyAuth: [] }]
+      responses:
+        "200":
+          description: Recompute summary
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rowsWritten: { type: integer }
+                  bucketsSkipped: { type: integer }
+        "403": { $ref: "#/components/responses/Error" }
+  /internal/insights:
+    get:
+      tags: [internal-portal]
+      summary: Query aggregated median hourly pay buckets (only >= 10 distinct contributors).
+      security: [{ internalKeyAuth: [] }]
+      parameters:
+        - { name: platform, in: query, required: false, schema: { type: string } }
+        - { name: area, in: query, required: false, schema: { type: string } }
+        - { name: months, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 36, default: 6 } }
+      responses:
+        "200":
+          description: Qualifying insight buckets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    platform: { type: string }
+                    area: { type: string }
+                    month: { type: string, example: "2026-12" }
+                    medianHourlyInr: { type: number }
+                    contributors: { type: integer, minimum: 10 }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
   /verify/{code}:
     get:
       tags: [portal-public]
