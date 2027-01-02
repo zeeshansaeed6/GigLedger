@@ -11,6 +11,7 @@ from app.schemas import ExtractedEarning, NotificationIn, Platform
 from app.security import require_internal_key
 from app.services.extractor import extract_from_screenshot
 from app.services.logs import schedule_extraction_log
+from app.services.notification_parser import parse_notification
 from app.services.rate_limit import enforce_rate_limit
 
 router = APIRouter(
@@ -65,13 +66,12 @@ async def extract_screenshot(
 
 
 @router.post("/notification", response_model=ExtractedEarning)
-def extract_notification(
+async def extract_notification(
     body: NotificationIn, background_tasks: BackgroundTasks
 ) -> ExtractedEarning:
     started = time.monotonic()
-    # Phase 1 stub: returns contract fixture; Phase 5 wires rules + LLM fallback.
-    draft = _stub()
+    draft, status = await parse_notification(body)
     schedule_extraction_log(
-        background_tasks, "notification", draft.model, draft.promptVersion, started, "stub"
+        background_tasks, "notification", draft.model, draft.promptVersion, started, status
     )
     return draft

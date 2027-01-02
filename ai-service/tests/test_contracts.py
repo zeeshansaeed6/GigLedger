@@ -59,7 +59,7 @@ def test_screenshot_rejects_oversized_image(monkeypatch):
     assert res.json()["error"]["code"] == "IMAGE_TOO_LARGE"
 
 
-def test_notification_stub_contract():
+def test_notification_rule_contract():
     res = client.post(
         "/v1/extract/notification",
         headers=VALID_HEADERS,
@@ -73,7 +73,8 @@ def test_notification_stub_contract():
     assert res.status_code == 200
     data = res.json()
     assert data["platform"] == "swiggy"
-    assert data["amountInr"] == 1180.5
+    assert data["amountInr"] == 412.0
+    assert data["trips"] == 9
 
 
 def test_appeal_draft_stub_contract():
