@@ -10,9 +10,11 @@ export function workerSummary(earnings) {
   const last = Math.max(...earnings.map((e) => e.dateTo.getTime()));
   const weeks = Math.max(1, Math.ceil((last - first + 86400000) / (7 * 86400000)));
   const total = earnings.reduce((s, e) => s + Number(e.amountInr), 0);
+  const trips = earnings.reduce((s, e) => s + (e.trips ?? 0), 0);
   return {
     monthsActive: months.size,
-    totalTrips: earnings.reduce((s, e) => s + (e.trips ?? 0), 0),
+    // No recorded trips is unknown, not zero: a letter must not claim "0 trips".
+    ...(trips > 0 && { totalTrips: trips }),
     avgWeeklyEarningsInr: Math.round((total / weeks) * 100) / 100,
   };
 }
