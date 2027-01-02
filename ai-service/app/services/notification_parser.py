@@ -65,7 +65,8 @@ _MONTHLY_RE = re.compile(r"(?:\bmonthly\b|\bmonth\b|मासिक|నెల)",
 _DAILY_RE = re.compile(r"(?:\bdaily\b|\btoday\b|आज|ఈ\s*రోజు)", re.IGNORECASE)
 _INCENTIVE_RE = re.compile(
     r"(?:(?:incentive|bonus|surge|बोनस|బోనస్)\s*(?:of\s+)?(?:₹|\b(?:rs\.?|inr))\s*([\d,]+(?:\.\d{1,2})?)"
-    r"|(?:₹|\b(?:rs\.?|inr))\s*([\d,]+(?:\.\d{1,2})?)\s*(?:incentive|bonus|surge|बोनस|బోనస్))",
+    r"|(?:₹|\b(?:rs\.?|inr))\s*([\d,]+(?:\.\d{1,2})?)\s*(?:incentive|bonus|surge|बोनस|బోనస్)"
+    r"(?!\s*(?:of\s+)?(?:₹|\b(?:rs\.?|inr))\s*[\d,]))",
     re.IGNORECASE,
 )
 _PAID_EARNING_RE = re.compile(
@@ -75,12 +76,12 @@ _PAID_EARNING_RE = re.compile(
 )
 _OFFER_OR_TARGET_RE = re.compile(
     r"(?:\b(?:complete\s+\d+\s+more|on\s+your\s+next\s+\d+|next\s+\d+\s+(?:trips?|orders?|rides?)"
-    r"|if\s+you\s+finish|extra\s+for\s+\d+|earn\s+up\s+to|chance\s+to\s+earn)\b"
+    r"|if\s+you\s+finish|extra\s+for\s+\d+|earn\s+up\s+to|up\s+to|guarantee|will\s+be|chance\s+to\s+earn)\b"
     r"|के\s+लिए\s+\d+|पूरे\s+करें)",
     re.IGNORECASE,
 )
 _NON_EARNING_RE = re.compile(
-    r"\b(?:penalty|deducted|deduction|fine|refund|cash\s+collected|deposit\s+now|to\s+deposit|cod\s+deposit)\b",
+    r"\b(?:failed|penalty|deducted|deduction|fine|refund|cash\s+collected|deposit\s+now|to\s+deposit|cod\s+deposit)\b",
     re.IGNORECASE,
 )
 

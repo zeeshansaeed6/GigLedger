@@ -460,3 +460,51 @@ def test_total_incentive_does_not_beat_earnings():
     assert res is not None
     assert res.amountInr == 900.0
     assert res.incentivesInr == 150.0
+
+
+@pytest.mark.parametrize(
+    ("title", "text", "expected_amount", "expected_incentive"),
+    [
+        (None, "Today earnings ₹900 Incentive ₹150", 900.0, 150.0),
+        ("Today's earnings ₹900", "Incentive ₹150", 900.0, 150.0),
+        (None, "You earned ₹850 Bonus ₹100 included", 850.0, 100.0),
+    ],
+)
+def test_earnings_and_incentive_not_swapped(title, text, expected_amount, expected_incentive):
+    from app.schemas import NotificationIn
+
+    res = notification_parser.parse_with_rules(
+        NotificationIn(
+            package="in.swiggy.deliveryapp",
+            title=title,
+            text=text,
+            postedAt="2026-12-22T15:00:00Z",
+        )
+    )
+    assert res is not None
+    assert res.amountInr == expected_amount
+    assert res.incentivesInr == expected_incentive
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Your payout of ₹500 failed",
+        "₹200 will be credited after 5 orders",
+        "Earnings up to ₹1500 this week",
+        "Minimum earnings guarantee ₹800 today",
+    ],
+)
+def test_failed_future_and_guarantee_messages_go_to_llm(text):
+    from app.schemas import NotificationIn
+
+    assert (
+        notification_parser.parse_with_rules(
+            NotificationIn(
+                package="in.swiggy.deliveryapp",
+                text=text,
+                postedAt="2026-12-22T15:00:00Z",
+            )
+        )
+        is None
+    )
