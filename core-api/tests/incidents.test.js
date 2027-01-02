@@ -98,4 +98,6 @@ test('workerSummary: empty, and weekly average over the active span', () => {
     { dateFrom: d('2026-12-14'), dateTo: d('2026-12-14'), amountInr: 700, trips: null },
   ]);
   expect(s).toEqual({ monthsActive: 1, totalTrips: 7, avgWeeklyEarningsInr: 700 }); // 14 days = 2 weeks
+  const noTrips = workerSummary([{ dateFrom: d('2026-12-01'), dateTo: d('2026-12-01'), amountInr: 700, trips: null }]);
+  expect(noTrips).not.toHaveProperty('totalTrips');
 });
