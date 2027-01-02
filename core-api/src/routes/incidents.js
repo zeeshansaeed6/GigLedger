@@ -4,7 +4,7 @@ import { prisma } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { AppError } from '../utils/errors.js';
-import { day, toDay } from '../utils/dates.js';
+import { pastDay, toDay } from '../utils/dates.js';
 import { uploadImage } from '../services/storage.js';
 import { draftAppeal } from '../services/aiClient.js';
 import { aiPlatform, workerSummary } from '../services/appealFacts.js';
@@ -19,7 +19,7 @@ const createSchema = z
   .object({
     platform: z.string().trim().min(1).max(30),
     type: z.enum(['deactivation', 'payout_dispute', 'other']),
-    occurredOn: day,
+    occurredOn: pastDay,
     reasonStated: z.string().trim().max(1000).optional(),
   })
   .strict();

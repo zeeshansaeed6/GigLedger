@@ -4,7 +4,7 @@ import { prisma } from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { AppError } from '../utils/errors.js';
-import { day, toDay } from '../utils/dates.js';
+import { day, pastDay, toDay } from '../utils/dates.js';
 
 export const earnings = Router();
 earnings.use('/earnings', requireAuth);
@@ -12,8 +12,8 @@ earnings.use('/earnings', requireAuth);
 const fields = {
   platform: z.string().trim().min(1).max(30),
   periodType: z.enum(['daily', 'weekly', 'monthly']),
-  dateFrom: day,
-  dateTo: day,
+  dateFrom: pastDay,
+  dateTo: pastDay,
   amountInr: z.number().min(0).max(10_000_000),
   trips: z.number().int().min(0).max(5000).nullish(),
   onlineHours: z.number().min(0).max(744).nullish(),

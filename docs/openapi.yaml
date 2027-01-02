@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: GigLedger core API
   version: 0.1.0
-  description: Contract between mobile and core-api. Change by PR before changing code. TODO schemas are stubs.
+  description: Contract between mobile and core-api. Change by PR before changing code. TODO schemas are stubs. Dates that do not exist are rejected (422); earning, expense and incident dates cannot be later than today in India (IST).
 servers:
   - url: http://localhost:4000/v1
 security:

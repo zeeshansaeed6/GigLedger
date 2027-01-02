@@ -50,7 +50,7 @@ function Routes() {
   }
 
   return (
-    <Stack.Navigator screenOptions={options} initialRouteName={hasLanguage ? 'Welcome' : 'Language'}>
+    <Stack.Navigator screenOptions={options} initialRouteName={status === 'signedIn' ? 'Home' : hasLanguage ? 'Welcome' : 'Language'}>
       {status === 'signedIn' ? (
         <>
           <Stack.Screen name="Home" component={HomeScreen} />

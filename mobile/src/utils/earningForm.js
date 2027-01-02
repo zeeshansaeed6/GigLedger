@@ -1,4 +1,4 @@
-import { toDay } from './dates';
+import { dayError, toDay } from './dates';
 
 export const PLATFORMS = ['swiggy', 'zomato', 'uber', 'ola', 'rapido', 'zepto', 'blinkit', 'other'];
 export const PERIODS = ['daily', 'weekly', 'monthly'];
@@ -21,7 +21,6 @@ export function draftToForm(draft, now = new Date()) {
   };
 }
 
-const isDay = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
 const num = (s) => (s.trim() === '' ? null : Number(s.trim().replace(/,/g, '')));
 
 // Returns { body } ready for the API, or { errors } keyed by field.
@@ -33,9 +32,11 @@ export function formToBody(f) {
   const incentives = num(f.incentivesInr);
 
   if (!PLATFORMS.includes(f.platform)) errors.platform = 'required';
-  if (!isDay(f.dateFrom)) errors.dateFrom = 'date';
-  if (!isDay(f.dateTo)) errors.dateTo = 'date';
-  else if (isDay(f.dateFrom) && f.dateTo < f.dateFrom) errors.dateTo = 'order';
+  const fromError = dayError(f.dateFrom);
+  const toError = dayError(f.dateTo);
+  if (fromError) errors.dateFrom = fromError;
+  if (toError) errors.dateTo = toError;
+  else if (!fromError && f.dateTo < f.dateFrom) errors.dateTo = 'order';
   if (amount == null || !Number.isFinite(amount) || amount < 0) errors.amountInr = 'amount';
   if (trips != null && !(Number.isInteger(trips) && trips >= 0)) errors.trips = 'whole';
   if (hours != null && !(Number.isFinite(hours) && hours >= 0 && hours <= 744)) errors.onlineHours = 'hours';

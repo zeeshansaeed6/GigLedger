@@ -56,6 +56,8 @@ test('earning validation: bad dates, negative amount and userId in body', async 
   expect((await post({ amountInr: -1 })).status).toBe(422);
   expect((await post({ dateFrom: '22-12-2026' })).status).toBe(422);
   expect((await post({ userId: 'someone-else' })).status).toBe(422);
+  expect((await post({ dateFrom: '2026-02-31', dateTo: '2026-02-31' })).status).toBe(422);
+  expect((await post({ dateFrom: '2099-01-01', dateTo: '2099-01-01' })).status).toBe(422);
 });
 
 test('list is scoped to the caller, filtered and paginated', async () => {

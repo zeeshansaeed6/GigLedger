@@ -1,4 +1,4 @@
-import { toDay } from './dates';
+import { dayError, toDay } from './dates';
 
 export const CATEGORIES = ['fuel', 'emi', 'maintenance', 'data', 'other'];
 
@@ -9,7 +9,8 @@ export function expenseToBody(f) {
   const errors = {};
   const amount = Number(f.amountInr.trim().replace(/,/g, ''));
   if (!f.amountInr.trim() || !Number.isFinite(amount) || amount <= 0) errors.amountInr = 'amount';
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(f.spentOn) || Number.isNaN(Date.parse(f.spentOn))) errors.spentOn = 'date';
+  const badDay = dayError(f.spentOn);
+  if (badDay) errors.spentOn = badDay;
   if (f.note.length > 200) errors.note = 'note';
   if (Object.keys(errors).length) return { errors };
   const note = f.note.trim();
