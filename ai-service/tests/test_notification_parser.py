@@ -466,6 +466,8 @@ def test_total_incentive_does_not_beat_earnings():
     ("title", "text", "expected_amount", "expected_incentive"),
     [
         (None, "Today earnings ₹900 Incentive ₹150", 900.0, 150.0),
+        (None, "Today earnings ₹900 Incentive: ₹150", 900.0, 150.0),
+        (None, "Today earnings ₹900 Incentive - ₹150", 900.0, 150.0),
         ("Today's earnings ₹900", "Incentive ₹150", 900.0, 150.0),
         (None, "You earned ₹850 Bonus ₹100 included", 850.0, 100.0),
     ],

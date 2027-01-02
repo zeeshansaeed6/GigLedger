@@ -64,9 +64,9 @@ _WEEKLY_RE = re.compile(r"(?:\bweekly\b|\bweek\b|साप्ताहिक|వ
 _MONTHLY_RE = re.compile(r"(?:\bmonthly\b|\bmonth\b|मासिक|నెల)", re.IGNORECASE)
 _DAILY_RE = re.compile(r"(?:\bdaily\b|\btoday\b|आज|ఈ\s*రోజు)", re.IGNORECASE)
 _INCENTIVE_RE = re.compile(
-    r"(?:(?:incentive|bonus|surge|बोनस|బోనస్)\s*(?:of\s+)?(?:₹|\b(?:rs\.?|inr))\s*([\d,]+(?:\.\d{1,2})?)"
+    r"(?:(?:incentive|bonus|surge|बोनस|బోనస్)\s*(?:[:\-]\s*)?(?:of\s+)?(?:₹|\b(?:rs\.?|inr))\s*([\d,]+(?:\.\d{1,2})?)"
     r"|(?:₹|\b(?:rs\.?|inr))\s*([\d,]+(?:\.\d{1,2})?)\s*(?:incentive|bonus|surge|बोनस|బోనస్)"
-    r"(?!\s*(?:of\s+)?(?:₹|\b(?:rs\.?|inr))\s*[\d,]))",
+    r"(?!\s*(?:[:\-]\s*)?(?:of\s+)?(?:₹|\b(?:rs\.?|inr))\s*[\d,]))",
     re.IGNORECASE,
 )
 _PAID_EARNING_RE = re.compile(
