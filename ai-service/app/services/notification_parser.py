@@ -39,8 +39,13 @@ _AMOUNT_RE = re.compile(
     r"(?:₹|\b(?:rs\.?|inr))\s*([\d,]+(?:\.\d{1,2})?)",
     re.IGNORECASE,
 )
+_TOTAL_MENTION_RE = re.compile(
+    r"\btotal\b(?!\s+(?:incentive|bonus|surge|बोनस|బోనస్))",
+    re.IGNORECASE,
+)
 _TOTAL_AMOUNT_RE = re.compile(
-    r"\btotal(?:\s+(?:earnings?|payout))?[^\d₹\n]{0,20}(?:₹|\b(?:rs\.?|inr))\s*([\d,]+(?:\.\d{1,2})?)",
+    r"\btotal\b(?!\s+(?:incentive|bonus|surge|बोनस|బోనస్))"
+    r"(?:\s+(?:earnings?|payout))?[^\d₹\n]{0,20}(?:₹|\b(?:rs\.?|inr))\s*([\d,]+(?:\.\d{1,2})?)",
     re.IGNORECASE,
 )
 _TRIPS_RE = re.compile(
@@ -63,13 +68,19 @@ _INCENTIVE_RE = re.compile(
     r"|(?:₹|\b(?:rs\.?|inr))\s*([\d,]+(?:\.\d{1,2})?)\s*(?:incentive|bonus|surge|बोनस|బోనస్))",
     re.IGNORECASE,
 )
+_PAID_EARNING_RE = re.compile(
+    r"(?:\b(?:earned|earnings?|credited|payout|settled|transferred|received)\b"
+    r"|कमाई|मिला|क्रेडिट|సంపాదన|జమ|చెల్లింపు)",
+    re.IGNORECASE,
+)
 _OFFER_OR_TARGET_RE = re.compile(
-    r"\b(?:complete\s+\d+\s+more|on\s+your\s+next\s+\d+|next\s+\d+\s+(?:trips?|orders?|rides?)"
-    r"|earn\s+up\s+to|chance\s+to\s+earn)\b",
+    r"(?:\b(?:complete\s+\d+\s+more|on\s+your\s+next\s+\d+|next\s+\d+\s+(?:trips?|orders?|rides?)"
+    r"|if\s+you\s+finish|extra\s+for\s+\d+|earn\s+up\s+to|chance\s+to\s+earn)\b"
+    r"|के\s+लिए\s+\d+|पूरे\s+करें)",
     re.IGNORECASE,
 )
 _NON_EARNING_RE = re.compile(
-    r"\b(?:penalty|deducted|deduction|fine|cash\s+collected|deposit\s+now|to\s+deposit|cod\s+deposit)\b",
+    r"\b(?:penalty|deducted|deduction|fine|refund|cash\s+collected|deposit\s+now|to\s+deposit|cod\s+deposit)\b",
     re.IGNORECASE,
 )
 
@@ -151,21 +162,26 @@ def _extract_amounts(combined: str) -> tuple[float | None, float | None]:
     incentive_raw = (inc_match.group(1) or inc_match.group(2)) if inc_match else None
     incentive_val = parse_inr(incentive_raw) if incentive_raw else None
 
-    total_match = _TOTAL_AMOUNT_RE.search(combined)
-    if total_match:
+    if _TOTAL_MENTION_RE.search(combined):
+        total_match = _TOTAL_AMOUNT_RE.search(combined)
+        if not total_match:
+            # A "total" is mentioned without a readable currency amount -> let LLM handle it.
+            return None, incentive_val
         return parse_inr(total_match.group(1)), incentive_val
 
-    all_amounts = [parse_inr(m.group(1)) for m in _AMOUNT_RE.finditer(combined)]
-    all_amounts = [a for a in all_amounts if a is not None]
-    if not all_amounts:
+    without_incentives = _INCENTIVE_RE.sub(" ", combined)
+    remaining_amounts = [parse_inr(m.group(1)) for m in _AMOUNT_RE.finditer(without_incentives)]
+    remaining_amounts = [a for a in remaining_amounts if a is not None]
+
+    if len(remaining_amounts) == 1:
+        return remaining_amounts[0], incentive_val
+    if len(remaining_amounts) > 1:
         return None, incentive_val
 
-    if len(all_amounts) > 1:
-        # Multiple amounts without an explicit "total" label is ambiguous -> let LLM decide.
-        return None, incentive_val
-
-    # Single amount that is purely an incentive/bonus (e.g. "Rs 300 surge bonus credited today")
-    return all_amounts[0], incentive_val
+    # Only an incentive amount is present (e.g. "Rs 300 surge bonus credited today")
+    if incentive_val is not None:
+        return incentive_val, incentive_val
+    return None, None
 
 
 def parse_with_rules(body: NotificationIn) -> ExtractedEarning | None:
@@ -178,7 +194,11 @@ def parse_with_rules(body: NotificationIn) -> ExtractedEarning | None:
     if not combined:
         return None
 
-    if _OFFER_OR_TARGET_RE.search(combined) or _NON_EARNING_RE.search(combined):
+    if (
+        _OFFER_OR_TARGET_RE.search(combined)
+        or _NON_EARNING_RE.search(combined)
+        or not _PAID_EARNING_RE.search(combined)
+    ):
         return None
 
     amount, incentive_val = _extract_amounts(combined)

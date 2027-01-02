@@ -49,7 +49,7 @@ def reset_state():
         (
             "com.swiggy.deliveryapp",
             "Bonus",
-            "Today incentive ₹150 + total Rs 950",
+            "Today incentive ₹150 + total earnings Rs 950",
             "swiggy",
             950.0,
             None,
@@ -109,7 +109,7 @@ def reset_state():
         (
             "com.ubercab.driver",
             "Daily",
-            "₹2,100.75 for 19 rides on 21/12/2026",
+            "₹2,100.75 earned for 19 rides on 21/12/2026",
             "uber",
             2100.75,
             19,
@@ -117,7 +117,7 @@ def reset_state():
         (
             "com.ubercab.driver",
             "Summary",
-            "Today online 8h 30m: Rs 1,680 for 16 trips",
+            "Today online 8h 30m: Rs 1,680 earned for 16 trips",
             "uber",
             1680.0,
             16,
@@ -171,12 +171,12 @@ def reset_state():
         (
             "com.rapido.rider",
             "Daily",
-            "Today 7h 15m online, Rs 810 for 21 trips",
+            "Today 7h 15m online, Rs 810 credited for 21 trips",
             "rapido",
             810.0,
             21,
         ),
-        ("com.rapido.rider", "Monthly", "Monthly summary ₹18,500", "rapido", 18500.0, None),
+        ("com.rapido.rider", "Monthly", "Monthly payout summary ₹18,500", "rapido", 18500.0, None),
         # Zepto & Blinkit (5 examples)
         (
             "com.zepto.rider",
@@ -342,7 +342,7 @@ def test_word_boundary_prevents_rs_inside_orders_or_hours():
     r1 = notification_parser.parse_with_rules(
         NotificationIn(
             package="in.swiggy.deliveryapp",
-            text="orders 12 worth Rs.500 today",
+            text="orders 12 earned Rs.500 today",
             postedAt="2026-12-22T15:00:00Z",
         )
     )
@@ -420,3 +420,43 @@ def test_weekly_date_range_sets_date_from_and_date_to():
     assert res.amountInr == 4500.0
     assert res.dateFrom == date(2026, 12, 14)
     assert res.dateTo == date(2026, 12, 20)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Get ₹200 extra for 5 orders today",
+        "₹300 bonus if you finish 10 trips today",
+        "आज ₹200 कमाने के लिए 5 ऑर्डर पूरे करें",
+        "Total earnings today: 900. Incentive ₹150",
+        "Refund of ₹80 to customer",
+    ],
+)
+def test_ambiguous_offers_refunds_and_unreadable_total_go_to_llm(text):
+    from app.schemas import NotificationIn
+
+    assert (
+        notification_parser.parse_with_rules(
+            NotificationIn(
+                package="in.swiggy.deliveryapp",
+                text=text,
+                postedAt="2026-12-22T15:00:00Z",
+            )
+        )
+        is None
+    )
+
+
+def test_total_incentive_does_not_beat_earnings():
+    from app.schemas import NotificationIn
+
+    res = notification_parser.parse_with_rules(
+        NotificationIn(
+            package="in.swiggy.deliveryapp",
+            text="Total incentive ₹150. Earnings ₹900 today",
+            postedAt="2026-12-22T15:00:00Z",
+        )
+    )
+    assert res is not None
+    assert res.amountInr == 900.0
+    assert res.incentivesInr == 150.0
