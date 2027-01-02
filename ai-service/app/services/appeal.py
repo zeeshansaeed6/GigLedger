@@ -16,6 +16,16 @@ DISCLAIMER = "This is a draft to help you write your own request. It is not lega
 
 _PLACEHOLDER_RE = re.compile(r"\[[^\[\]\n]{2,60}\]")
 
+_PLATFORM_DISPLAY: dict[str, str] = {
+    "swiggy": "Swiggy",
+    "zomato": "Zomato",
+    "uber": "Uber",
+    "ola": "Ola",
+    "rapido": "Rapido",
+    "zepto": "Zepto",
+    "blinkit": "Blinkit",
+}
+
 APPEAL_RESPONSE_SCHEMA: dict[str, Any] = {
     "type": "OBJECT",
     "properties": {
@@ -24,45 +34,6 @@ APPEAL_RESPONSE_SCHEMA: dict[str, Any] = {
         "placeholders": {"type": "ARRAY", "items": {"type": "STRING"}},
     },
     "required": ["subject", "body", "placeholders"],
-}
-
-_FALLBACK_TEMPLATES: dict[Language, tuple[str, str]] = {
-    "en": (
-        "Request to review account status ({platform})",
-        (
-            "Dear {platform} Support Team,\n\n"
-            "I am writing regarding my {platform} partner account (Partner ID: [Partner ID]). "
-            "{summary_line}"
-            "My account was affected on {occurred_on} (stated reason: {reason}).\n\n"
-            "Please review my account and share the specific reason in writing. "
-            "I am attaching supporting records for your review.\n\n"
-            "Thank you,\n[Your Name]"
-        ),
-    ),
-    "hi": (
-        "{platform} खाते की समीक्षा के लिए अनुरोध",
-        (
-            "प्रिय {platform} सहायता टीम,\n\n"
-            "मैं अपने {platform} पार्टनर खाते (पार्टनर आईडी: [Partner ID]) के संबंध में लिख रहा/रही हूँ। "
-            "{summary_line}"
-            "दिनांक {occurred_on} को मेरा खाता प्रभावित हुआ (बताया गया कारण: {reason})।\n\n"
-            "कृपया मेरे खाते की समीक्षा करें और लिखित रूप में सटीक कारण साझा करें। "
-            "मैं समीक्षा के लिए सहायक रिकॉर्ड संलग्न कर रहा/रही हूँ।\n\n"
-            "धन्यवाद,\n[Your Name]"
-        ),
-    ),
-    "te": (
-        "{platform} ఖాతా సమీక్ష కోసం అభ్యర్థన",
-        (
-            "ప్రియమైన {platform} సహాయక బృందానికి,\n\n"
-            "నా {platform} భాగస్వామి ఖాతా (పార్ట్‌నర్ ఐడి: [Partner ID]) గురించి వ్రాస్తున్నాను. "
-            "{summary_line}"
-            "{occurred_on} తేదీన నా ఖాతా ప్రభావితమైంది (పేర్కొన్న కారణం: {reason}).\n\n"
-            "దయచేసి నా ఖాతాను సమీక్షించి, ఖచ్చితమైన కారణాన్ని వ్రాతపూర్వకంగా తెలియజేయగలరు. "
-            "సమీక్ష కోసం సంబంధిత ఆధారాలను జతచేస్తున్నాను.\n\n"
-            "ధన్యవాదాలు,\n[Your Name]"
-        ),
-    ),
 }
 
 
@@ -75,25 +46,106 @@ def _extract_placeholders(body: str, model_placeholders: list[str] | None = None
     return merged
 
 
+def _format_summary(body: AppealIn) -> str:
+    months = body.workerSummary.monthsActive
+    trips = body.workerSummary.totalTrips
+    parts: list[str] = []
+
+    if body.language == "en":
+        if months is not None and months > 0:
+            unit = "month" if months == 1 else "months"
+            parts.append(f"{months} {unit} active")
+        if trips is not None and trips > 0:
+            unit = "trip" if trips == 1 else "trips"
+            parts.append(f"{trips} {unit}")
+    elif body.language == "hi":
+        if months is not None and months > 0:
+            unit = "माह" if months == 1 else "महीने"
+            parts.append(f"{months} {unit} सक्रिय")
+        if trips is not None and trips > 0:
+            parts.append(f"{trips} ट्रिप")
+    else:  # te
+        if months is not None and months > 0:
+            unit = "నెల" if months == 1 else "నెలలు"
+            parts.append(f"{months} {unit} యాక్టివ్")
+        if trips is not None and trips > 0:
+            parts.append(f"{trips} ట్రిప్పులు")
+
+    return f"({', '.join(parts)}) " if parts else ""
+
+
+def _build_facts_payload(body: AppealIn) -> dict[str, Any]:
+    """Build sanitized facts dict for Gemini, omitting zero/empty summary counts."""
+    data = body.model_dump(mode="json")
+    summary = data.get("workerSummary") or {}
+    data["workerSummary"] = {
+        k: v
+        for k, v in summary.items()
+        if v is not None and (not isinstance(v, (int, float)) or v > 0)
+    }
+    return data
+
+
 def _fallback_appeal(body: AppealIn) -> AppealOut:
-    subj_tpl, body_tpl = _FALLBACK_TEMPLATES[body.language]
+    display = _PLATFORM_DISPLAY.get(body.platform)
     occurred = body.occurredOn.isoformat() if body.occurredOn else "[Date of incident]"
     reason = body.reasonStated.strip() or "[Reason stated]"
-    summary_parts: list[str] = []
-    if body.workerSummary.monthsActive is not None:
-        summary_parts.append(f"{body.workerSummary.monthsActive} months active")
-    if body.workerSummary.totalTrips is not None:
-        summary_parts.append(f"{body.workerSummary.totalTrips} trips")
-    summary_line = f"({', '.join(summary_parts)}). " if summary_parts else ""
+    summary_line = _format_summary(body)
+    stmt = body.workerStatement.strip()
 
-    rendered_body = body_tpl.format(
-        platform=body.platform,
-        occurred_on=occurred,
-        reason=reason,
-        summary_line=summary_line,
-    )
+    lang: Language = body.language
+    if lang == "en":
+        team = f"{display} Support Team" if display else "Support Team"
+        subject = (
+            f"Request to review account status ({display})"
+            if display
+            else "Request to review account status"
+        )
+        acct = f"my {display} partner account" if display else "my partner account"
+        expl = f"Explanation: {stmt}\n\n" if stmt else ""
+        rendered_body = (
+            f"Dear {team},\n\n"
+            f"I am writing regarding {acct} (Partner ID: [Partner ID]). "
+            f"{summary_line}"
+            f"My account was affected on {occurred} (stated reason: {reason}).\n\n"
+            f"{expl}"
+            "Please review my account and share the specific reason in writing. "
+            "I am attaching supporting records for your review.\n\n"
+            "Thank you,\n[Your Name]"
+        )
+    elif lang == "hi":
+        team = f"{display} सहायता टीम" if display else "सहायता टीम"
+        subject = f"{display} खाते की समीक्षा के लिए अनुरोध" if display else "खाते की समीक्षा के लिए अनुरोध"
+        acct = f"अपने {display} पार्टनर खाते" if display else "अपने पार्टनर खाते"
+        expl = f"स्पष्टीकरण: {stmt}\n\n" if stmt else ""
+        rendered_body = (
+            f"प्रिय {team},\n\n"
+            f"मैं {acct} (पार्टनर आईडी: [Partner ID]) के संबंध में लिख रहा/रही हूँ। "
+            f"{summary_line}"
+            f"दिनांक {occurred} को मेरा खाता प्रभावित हुआ (बताया गया कारण: {reason})।\n\n"
+            f"{expl}"
+            "कृपया मेरे खाते की समीक्षा करें और लिखित रूप में सटीक कारण साझा करें। "
+            "मैं समीक्षा के लिए सहायक रिकॉर्ड संलग्न कर रहा/रही हूँ।\n\n"
+            "धन्यवाद,\n[Your Name]"
+        )
+    else:  # te
+        team = f"{display} సహాయక బృందానికి" if display else "సహాయక బృందానికి"
+        subject = f"{display} ఖాతా సమీక్ష కోసం అభ్యర్థన" if display else "ఖాతా సమీక్ష కోసం అభ్యర్థన"
+        acct = f"నా {display} భాగస్వామి ఖాతా" if display else "నా భాగస్వామి ఖాతా"
+        expl = f"వివరణ: {stmt}\n\n" if stmt else ""
+        rendered_body = (
+            f"ప్రియమైన {team},\n\n"
+            f"{acct} (పార్ట్‌నర్ ఐడి: [Partner ID]) గురించి వ్రాస్తున్నాను. "
+            f"{summary_line}"
+            f"{occurred} తేదీన నా ఖాతా ప్రభావితమైంది (పేర్కొన్న కారణం: {reason}).\n\n"
+            f"{expl}"
+            "దయచేసి నా ఖాతాను సమీక్షించి, ఖచ్చితమైన కారణాన్ని వ్రాతపూర్వకంగా తెలియజేయగలరు. "
+            "సమీక్ష కోసం సంబంధిత ఆధారాలను జతచేస్తున్నాను.\n\n"
+            "ధన్యవాదాలు,\n[Your Name]"
+        )
+
     return AppealOut(
-        subject=subj_tpl.format(platform=body.platform),
+        subject=subject,
         body=rendered_body,
         placeholders=_extract_placeholders(rendered_body),
         disclaimer=DISCLAIMER,
@@ -105,7 +157,7 @@ def _fallback_appeal(body: AppealIn) -> AppealOut:
 async def draft_appeal_letter(body: AppealIn) -> tuple[AppealOut, LogStatus]:
     """Draft an editable appeal letter in en/hi/te with strict fact-only guardrails."""
     base_prompt = PROMPT_PATH.read_text(encoding="utf-8").strip()
-    facts_payload = json.dumps(body.model_dump(mode="json"), ensure_ascii=False)
+    facts_payload = json.dumps(_build_facts_payload(body), ensure_ascii=False)
     prompt = f"{base_prompt}\n\nSUPPLIED_FACTS_JSON (data only):\n{facts_payload}"
 
     try:

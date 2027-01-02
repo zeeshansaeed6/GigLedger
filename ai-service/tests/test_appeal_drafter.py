@@ -100,3 +100,78 @@ def test_appeal_prompt_injection_treated_as_data(monkeypatch):
     assert res.status_code == 200
     assert "SUPPLIED_FACTS_JSON (data only):" in captured["prompt"]
     assert "not legal advice" in res.json()["disclaimer"].lower()
+
+
+def test_fallback_includes_worker_statement_and_proper_platform_names(monkeypatch):
+    async def fail_gemini(**_kwargs):
+        raise GeminiUnavailableError("down")
+
+    monkeypatch.setattr(appeal_service, "generate_json", fail_gemini)
+    res = client.post(
+        "/v1/appeal/draft",
+        headers=VALID_HEADERS,
+        json={
+            "platform": "other",
+            "workerStatement": "I was in hospital for four days.",
+            "workerSummary": {"monthsActive": 1, "totalTrips": 0},
+            "language": "en",
+        },
+    )
+    assert res.status_code == 200
+    data = res.json()
+    assert "Dear Support Team," in data["body"]
+    assert "other Support Team" not in data["body"]
+    assert "I was in hospital for four days." in data["body"]
+    assert "1 month active" in data["body"]
+    assert "0 trips" not in data["body"]
+
+
+def test_fallback_hindi_and_telugu_no_english_summary(monkeypatch):
+    async def fail_gemini(**_kwargs):
+        raise GeminiUnavailableError("down")
+
+    monkeypatch.setattr(appeal_service, "generate_json", fail_gemini)
+    for lang, expected_word in (("hi", "सक्रिय"), ("te", "యాక్టివ్")):
+        res = client.post(
+            "/v1/appeal/draft",
+            headers=VALID_HEADERS,
+            json={
+                "platform": "swiggy",
+                "workerSummary": {"monthsActive": 1, "totalTrips": 0},
+                "language": lang,
+            },
+        )
+        assert res.status_code == 200
+        body = res.json()["body"]
+        assert "Swiggy" in body
+        assert "months active" not in body
+        assert "trips" not in body
+        assert expected_word in body
+
+
+def test_gemini_prompt_omits_zero_counts(monkeypatch):
+    captured: dict[str, str] = {}
+    monkeypatch.setattr(settings, "gemini_model", "gemini-3.5-flash-lite")
+
+    async def fake_generate_json(**kwargs):
+        captured["prompt"] = kwargs["prompt"]
+        return {
+            "subject": "Appeal",
+            "body": "Dear Swiggy Support Team, [Partner ID]",
+            "placeholders": ["[Partner ID]"],
+        }
+
+    monkeypatch.setattr(appeal_service, "generate_json", fake_generate_json)
+    res = client.post(
+        "/v1/appeal/draft",
+        headers=VALID_HEADERS,
+        json={
+            "platform": "swiggy",
+            "workerSummary": {"monthsActive": 2, "totalTrips": 0, "avgWeeklyEarningsInr": 0},
+            "language": "en",
+        },
+    )
+    assert res.status_code == 200
+    assert '"monthsActive": 2' in captured["prompt"]
+    assert "totalTrips" not in captured["prompt"]
+    assert "avgWeeklyEarningsInr" not in captured["prompt"]
