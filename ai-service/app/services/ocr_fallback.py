@@ -17,7 +17,10 @@ logger = logging.getLogger(__name__)
 _ALL_FIELDS = ["platform", "periodType", "dateFrom", "amountInr", "trips", "onlineHours"]
 _AMOUNT_RE = re.compile(r"(?:₹|rs\.?|inr)\s*([\d,]+(?:\.\d{1,2})?)", re.IGNORECASE)
 _TRIPS_RE = re.compile(r"(\d{1,4})\s*(?:trips?|orders?|rides?|deliveries)", re.IGNORECASE)
-_HOURS_RE = re.compile(r"(\d{1,2}\s*(?:h|hr|hrs)\s*(?:\d{1,2}\s*(?:m|min|mins))?)", re.IGNORECASE)
+_HOURS_RE = re.compile(
+    r"(\d{1,2}\s*(?:hours|hour|hrs|hr|h)\s*(?:\d{1,2}\s*(?:minutes|minute|mins|min|m))?)",
+    re.IGNORECASE,
+)
 _DATE_RE = re.compile(r"\b(\d{4}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}[/-]\d{2,4})\b")
 
 

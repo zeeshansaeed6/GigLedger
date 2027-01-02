@@ -70,6 +70,7 @@ def test_normalisation_helpers():
     assert parse_date_value("22/12/2026") == date(2026, 12, 22)
     assert parse_date_value("2026-12-22") == date(2026, 12, 22)
     assert parse_duration_hours("6h 20m") == 6.33
+    assert parse_duration_hours("6 hrs 30 mins") == 6.5
     assert parse_duration_hours("45m") == 0.75
 
 
